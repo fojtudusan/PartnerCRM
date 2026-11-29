@@ -45,15 +45,20 @@
                       class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Position" class="form-label">
-                    Pracovní pozice ve firmě
-                </label>
+           <div class="mb-3">
+    <label asp-for="ContactPositionId" class="form-label">
+        Pracovní pozice ve firmě
+    </label>
 
-                <input asp-for="Position"
-                       class="form-control"
-                       placeholder="Např. obchodní ředitel" />
-            </div>
+    <select asp-for="ContactPositionId"
+            asp-items="Model.PositionsList"
+            class="form-select">
+        <option value="">-- Vyberte pracovní pozici --</option>
+    </select>
+
+    <span asp-validation-for="ContactPositionId"
+          class="text-danger"></span>
+</div>
 
             <div class="mb-3">
                 <label asp-for="DateFrom" class="form-label">

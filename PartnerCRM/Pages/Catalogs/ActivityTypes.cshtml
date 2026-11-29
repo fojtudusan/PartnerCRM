@@ -1,0 +1,259 @@
+﻿
+@page
+@model PartnerCRM.Pages.Catalogs.ActivityTypesModel
+
+@{
+    ViewData["Title"] = "Typy aktivit";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Typy aktivit</h2>
+            <p class="text-muted mb-0">
+                Správa typů obchodních a komunikačních aktivit.
+            </p>
+        </div>
+
+        <a asp-page="/Catalogs/Index" class="btn btn-outline-secondary">
+            Zpět na číselníky
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Přidat typ aktivity</strong>
+        </div>
+
+        <div class="card-body">
+            <form method="post" asp-page-handler="Add">
+                <div class="row g-3">
+
+                    <div class="col-md-9">
+                        <label class="form-label">Název typu aktivity</label>
+                        <input asp-for="NewName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Přidat typ aktivity
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <strong>Seznam typů aktivit</strong>
+                <span class="text-muted">
+                    Celkem: @Model.ActivityTypes.Count
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body">
+
+            <form method="get" class="mb-3">
+                <div class="input-group">
+                    <input type="text"
+                           name="SearchTerm"
+                           value="@Model.SearchTerm"
+                           class="form-control"
+                           placeholder="Hledat podle názvu typu aktivity..." />
+
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i>
+                        Hledat
+                    </button>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                    {
+                        <a asp-page="/Catalogs/ActivityTypes"
+                           class="btn btn-outline-secondary">
+                            Zrušit filtr
+                        </a>
+                    }
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Název typu aktivity</th>
+                            <th>Stav</th>
+                            <th class="text-end">Akce</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.ActivityTypes.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">
+                                    Nebyl nalezen žádný typ aktivity.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var type in Model.ActivityTypes)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@type.Name</strong>
+                                    </td>
+
+                                    <td>
+                                        @if (type.IsActive)
+                                        {
+                                            <span class="badge bg-success">
+                                                Aktivní
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Neaktivní
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="text-end text-nowrap">
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editModal"
+                                                data-id="@type.Id"
+                                                data-name="@type.Name">
+                                            Upravit
+                                        </button>
+
+                                        <form method="post"
+                                              asp-page-handler="ToggleActive"
+                                              asp-route-id="@type.Id"
+                                              class="d-inline">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-secondary">
+                                                @(type.IsActive
+                                                    ? "Deaktivovat"
+                                                    : "Aktivovat")
+                                            </button>
+
+                                        </form>
+
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dialog pro úpravu typu aktivity -->
+<div class="modal fade" id="editModal" tabindex="-1"
+     aria-labelledby="editModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form method="post" asp-page-handler="Edit">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">
+                        Upravit typ aktivity
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="id" id="editId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Název typu aktivity</label>
+
+                        <input type="text"
+                               name="name"
+                               id="editName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Zrušit
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Uložit změny
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const editModal = document.getElementById("editModal");
+
+            editModal.addEventListener("show.bs.modal", function (event) {
+
+                const button = event.relatedTarget;
+
+                document.getElementById("editId").value =
+                    button.getAttribute("data-id");
+
+                document.getElementById("editName").value =
+                    button.getAttribute("data-name");
+            });
+
+        });
+    </script>
+}

@@ -1,0 +1,290 @@
+﻿
+@page
+@model PartnerCRM.Pages.Catalogs.BanksModel
+
+@{
+    ViewData["Title"] = "Banky";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Banky</h2>
+            <p class="text-muted mb-0">
+                Správa bank a jejich bankovních kódů.
+            </p>
+        </div>
+
+        <a asp-page="/Catalogs/Index" class="btn btn-outline-secondary">
+            Zpět na číselníky
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Přidat banku</strong>
+        </div>
+
+        <div class="card-body">
+            <form method="post" asp-page-handler="Add">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">Název banky</label>
+                        <input asp-for="NewName"
+                               class="form-control"
+                               maxlength="150"
+                               required />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Bankovní kód</label>
+                        <input asp-for="NewBankCode"
+                               class="form-control"
+                               maxlength="4"
+                               minlength="4"
+                               pattern="[0-9]{4}"
+                               placeholder="Např. 0100"
+                               required />
+                    </div>
+
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Přidat banku
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <strong>Seznam bank</strong>
+                <span class="text-muted">
+                    Celkem: @Model.Banks.Count
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body">
+
+            <form method="get" class="mb-3">
+                <div class="input-group">
+                    <input type="text"
+                           name="SearchTerm"
+                           value="@Model.SearchTerm"
+                           class="form-control"
+                           placeholder="Hledat podle názvu nebo bankovního kódu..." />
+
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i>
+                        Hledat
+                    </button>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                    {
+                        <a asp-page="/Catalogs/Banks"
+                           class="btn btn-outline-secondary">
+                            Zrušit filtr
+                        </a>
+                    }
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Bankovní kód</th>
+                            <th>Název banky</th>
+                            <th>Stav</th>
+                            <th class="text-end">Akce</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.Banks.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    Nebyla nalezena žádná banka.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var bank in Model.Banks)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@bank.BankCode</strong>
+                                    </td>
+
+                                    <td>@bank.Name</td>
+
+                                    <td>
+                                        @if (bank.IsActive)
+                                        {
+                                            <span class="badge bg-success">
+                                                Aktivní
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Neaktivní
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="text-end text-nowrap">
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editModal"
+                                                data-id="@bank.Id"
+                                                data-name="@bank.Name"
+                                                data-code="@bank.BankCode">
+                                            Upravit
+                                        </button>
+
+                                        <form method="post"
+                                              asp-page-handler="ToggleActive"
+                                              asp-route-id="@bank.Id"
+                                              class="d-inline">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-secondary">
+                                                @(bank.IsActive
+                                                    ? "Deaktivovat"
+                                                    : "Aktivovat")
+                                            </button>
+
+                                        </form>
+
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dialog pro úpravu banky -->
+<div class="modal fade" id="editModal" tabindex="-1"
+     aria-labelledby="editModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form method="post" asp-page-handler="Edit">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">
+                        Upravit banku
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="id" id="editId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Název banky</label>
+
+                        <input type="text"
+                               name="name"
+                               id="editName"
+                               class="form-control"
+                               maxlength="150"
+                               required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Bankovní kód</label>
+
+                        <input type="text"
+                               name="bankCode"
+                               id="editBankCode"
+                               class="form-control"
+                               maxlength="4"
+                               minlength="4"
+                               pattern="[0-9]{4}"
+                               required />
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Zrušit
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Uložit změny
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const editModal = document.getElementById("editModal");
+
+            editModal.addEventListener("show.bs.modal", function (event) {
+
+                const button = event.relatedTarget;
+
+                document.getElementById("editId").value =
+                    button.getAttribute("data-id");
+
+                document.getElementById("editName").value =
+                    button.getAttribute("data-name");
+
+                document.getElementById("editBankCode").value =
+                    button.getAttribute("data-code");
+            });
+
+        });
+    </script>
+}

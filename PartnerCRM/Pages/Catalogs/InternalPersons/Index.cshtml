@@ -1,0 +1,383 @@
+﻿
+@page
+@model PartnerCRM.Pages.Catalogs.InternalPersonsModel
+
+@{
+    ViewData["Title"] = "Interní osoby GEORGE";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Interní osoby GEORGE</h2>
+            <p class="text-muted mb-0">
+                Evidence interních osob společnosti GEORGE.
+            </p>
+        </div>
+
+        <a asp-page="/Catalogs/Index" class="btn btn-outline-secondary">
+            Zpět na číselníky
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Přidání interní osoby -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Přidat interní osobu</strong>
+        </div>
+
+        <div class="card-body">
+            <form method="post" asp-page-handler="Add">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">Jméno *</label>
+                        <input asp-for="NewFirstName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Příjmení *</label>
+                        <input asp-for="NewLastName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="NewContactPositionId"
+                               class="form-label">
+                            Pracovní pozice
+                        </label>
+
+                        <select asp-for="NewContactPositionId"
+                                asp-items="Model.ContactPositions"
+                                class="form-select">
+                            <option value="">-- Vyberte pozici --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">E-mail</label>
+                        <input asp-for="NewEmail"
+                               type="email"
+                               class="form-control"
+                               maxlength="150" />
+                    </div>
+
+                    <div class="col-md-9">
+                        <label class="form-label">Telefon</label>
+                        <input asp-for="NewPhone"
+                               class="form-control"
+                               maxlength="30" />
+                    </div>
+
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-plus-circle"></i>
+                            Přidat osobu
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Seznam interních osob -->
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <strong>Seznam interních osob</strong>
+                <span class="text-muted">
+                    Celkem: @Model.InternalPersons.Count
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body">
+
+            <form method="get" class="mb-3">
+                <div class="input-group">
+                    <input type="text"
+                           name="SearchTerm"
+                           value="@Model.SearchTerm"
+                           class="form-control"
+                           placeholder="Hledat podle jména, pozice nebo e-mailu..." />
+
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i>
+                        Hledat
+                    </button>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                    {
+                        <a asp-page="/Catalogs/InternalPersons/Index"
+                           class="btn btn-outline-secondary">
+                            Zrušit filtr
+                        </a>
+                    }
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Jméno a příjmení</th>
+                            <th>Pracovní pozice</th>
+                            <th>E-mail</th>
+                            <th>Telefon</th>
+                            <th>Stav</th>
+                            <th class="text-end">Akce</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.InternalPersons.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    Nebyla nalezena žádná interní osoba.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var person in Model.InternalPersons)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>
+                                            @person.FirstName @person.LastName
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        @(person.PositionLookup?.Name ?? "")
+                                    </td>
+
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(person.Email))
+                                        {
+                                            <a href="mailto:@person.Email">
+                                                @person.Email
+                                            </a>
+                                        }
+                                    </td>
+
+                                    <td>@person.Phone</td>
+
+                                    <td>
+                                        @if (person.IsActive)
+                                        {
+                                            <span class="badge bg-success">
+                                                Aktivní
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Neaktivní
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="text-end text-nowrap">
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editModal"
+                                                data-id="@person.Id"
+                                                data-firstname="@person.FirstName"
+                                                data-lastname="@person.LastName"
+                                                data-position-id="@person.ContactPositionId"
+                                                data-email="@person.Email"
+                                                data-phone="@person.Phone">
+                                            Upravit
+                                        </button>
+
+                                        <form method="post"
+                                              asp-page-handler="ToggleActive"
+                                              asp-route-id="@person.Id"
+                                              class="d-inline">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-secondary">
+                                                @(person.IsActive
+                                                    ? "Deaktivovat"
+                                                    : "Aktivovat")
+                                            </button>
+
+                                        </form>
+
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dialog pro úpravu interní osoby -->
+<div class="modal fade" id="editModal" tabindex="-1"
+     aria-labelledby="editModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form method="post" asp-page-handler="Edit">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">
+                        Upravit interní osobu
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="id" id="editId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Jméno *</label>
+                        <input type="text"
+                               name="firstName"
+                               id="editFirstName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Příjmení *</label>
+                        <input type="text"
+                               name="lastName"
+                               id="editLastName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Pracovní pozice</label>
+
+                        <select name="contactPositionId"
+                                id="editContactPositionId"
+                                class="form-select">
+
+                            <option value="">-- Vyberte pozici --</option>
+
+                            @if (Model.ContactPositions != null)
+                            {
+                                foreach (var position in Model.ContactPositions)
+                                {
+                                    <option value="@position.Value">
+                                        @position.Text
+                                    </option>
+                                }
+                            }
+
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">E-mail</label>
+                        <input type="email"
+                               name="email"
+                               id="editEmail"
+                               class="form-control"
+                               maxlength="150" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Telefon</label>
+                        <input type="text"
+                               name="phone"
+                               id="editPhone"
+                               class="form-control"
+                               maxlength="30" />
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Zrušit
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Uložit změny
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const editModal = document.getElementById("editModal");
+
+            editModal.addEventListener("show.bs.modal", function (event) {
+
+                const button = event.relatedTarget;
+
+                document.getElementById("editId").value =
+                    button.getAttribute("data-id");
+
+                document.getElementById("editFirstName").value =
+                    button.getAttribute("data-firstname");
+
+                document.getElementById("editLastName").value =
+                    button.getAttribute("data-lastname");
+
+                document.getElementById("editContactPositionId").value =
+                    button.getAttribute("data-position-id") || "";
+
+                document.getElementById("editEmail").value =
+                    button.getAttribute("data-email") || "";
+
+                document.getElementById("editPhone").value =
+                    button.getAttribute("data-phone") || "";
+            });
+
+        });
+    </script>
+}

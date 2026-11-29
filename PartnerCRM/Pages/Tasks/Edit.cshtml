@@ -1,4 +1,5 @@
-﻿@page "{id:int}"
+﻿
+@page "{id:int}"
 @model PartnerCRM.Pages.Tasks.EditModel
 
 @{
@@ -26,6 +27,26 @@
                 <input asp-for="TaskItem.Title" class="form-control" />
                 <span asp-validation-for="TaskItem.Title"
                       class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TaskItem.ParentTaskId" class="form-label">
+                    Nadřazený úkol
+                </label>
+
+                <select asp-for="TaskItem.ParentTaskId"
+                        asp-items="Model.ParentTasksList"
+                        class="form-select">
+                    <option value="">-- Bez nadřazeného úkolu --</option>
+                </select>
+
+                <span asp-validation-for="TaskItem.ParentTaskId"
+                      class="text-danger"></span>
+
+                <small class="text-muted">
+                    Při výběru nadřazeného úkolu se automaticky převezme
+                    jeho firma, kontaktní osoba a zdrojová aktivita.
+                </small>
             </div>
 
             <div class="mb-3">
@@ -114,12 +135,13 @@
 </div>
 
 <script>
-    
 document.addEventListener("DOMContentLoaded", function () {
+
     const companySelect = document.getElementById("companySelect");
     const contactSelect = document.getElementById("contactSelect");
 
     companySelect.addEventListener("change", async function () {
+
         const companyId = companySelect.value;
 
         contactSelect.innerHTML =
@@ -144,6 +166,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 const option = document.createElement("option");
                 option.value = contact.id;
                 option.textContent = contact.name;
+
+                if (contact.isPrimary) {
+                    option.selected = true;
+                }
+
                 contactSelect.appendChild(option);
             });
         }
@@ -153,5 +180,4 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 });
-
 </script>

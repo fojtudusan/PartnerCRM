@@ -1,5 +1,4 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace PartnerCRM.Models
@@ -14,8 +13,15 @@ namespace PartnerCRM.Models
         [Required]
         public int CompanyId { get; set; }
 
+        // Původní textové pole – zatím zachováme kvůli migraci dat
         [StringLength(150)]
         public string? Position { get; set; }
+
+        // Nový číselník pracovních pozic
+        public int? ContactPositionId { get; set; }
+
+        [ValidateNever]
+        public ContactPosition? PositionLookup { get; set; }
 
         public DateTime DateFrom { get; set; } = DateTime.Today;
 

@@ -12,7 +12,7 @@
     </p>
 </div>
 
-<form method="post">
+<form method="post" enctype="multipart/form-data">
 
     <input type="hidden" asp-for="Company.Id" />
 
@@ -137,6 +137,50 @@
 
                     <span asp-validation-for="SelectedCompanyTypeIds"
                           class="text-danger"></span>
+                </div>
+
+                <!-- ZDROJ A KLASIFIKACE FIRMY -->
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanySourceId" class="form-label">Zdroj firmy</label>
+                    <select asp-for="Company.CompanySourceId" asp-items="Model.CompanySources" class="form-select">
+                        <option value="">-- Neurčeno --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanySourceId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyCategoryId" class="form-label">Kategorie firmy</label>
+                    <select asp-for="Company.CompanyCategoryId" asp-items="Model.CompanyCategories" class="form-select">
+                        <option value="">-- Vyberte kategorii --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyCategoryId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyStatusId" class="form-label">Stav firmy</label>
+                    <select asp-for="Company.CompanyStatusId" asp-items="Model.CompanyStatuses" class="form-select">
+                        <option value="">-- Vyberte stav --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyStatusId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyIndustryId" class="form-label">Obor firmy</label>
+                    <select asp-for="Company.CompanyIndustryId" asp-items="Model.CompanyIndustries" class="form-select">
+                        <option value="">-- Vyberte obor --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyIndustryId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyDetailedFocusId" class="form-label">Detailní zaměření firmy</label>
+                    <select asp-for="Company.CompanyDetailedFocusId" asp-items="Model.CompanyDetailedFocuses" class="form-select">
+                        <option value="">-- Vyberte detailní zaměření --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyDetailedFocusId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyOperationTypeId" class="form-label">Typ provozu</label>
+                    <select asp-for="Company.CompanyOperationTypeId" asp-items="Model.CompanyOperationTypes" class="form-select">
+                        <option value="">-- Vyberte typ provozu --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyOperationTypeId" class="text-danger"></span>
                 </div>
 
                 <div class="col-md-6 mb-3">
@@ -307,33 +351,68 @@
     <!-- BANKOVNÍ SPOJENÍ -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3">
-            <h5 class="mb-0">
-                <i class="bi bi-bank me-2"></i>
-                Bankovní spojení
-            </h5>
+            <h5 class="mb-0"><i class="bi bi-bank me-2"></i>Bankovní spojení</h5>
         </div>
-
         <div class="card-body p-4">
             <div class="row">
-
                 <div class="col-md-6 mb-3">
-                    <label asp-for="Company.AccountNumber"
-                           class="form-label">Číslo účtu</label>
-                    <input asp-for="Company.AccountNumber"
-                           class="form-control"
-                           placeholder="Např. 123456789/0800" />
+                    <label asp-for="Company.AccountNumber" class="form-label">Číslo účtu</label>
+                    <input asp-for="Company.AccountNumber" class="form-control" placeholder="Např. 123456789" />
                 </div>
-
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Company.BankId"
-                           class="form-label">Banka</label>
-                    <select asp-for="Company.BankId"
-                            asp-items="Model.Banks"
-                            class="form-select">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Kód banky</label>
+                    <input type="text" id="bankCode" class="form-control" list="bankCodes" maxlength="4" pattern="[0-9]{4}" placeholder="Zadejte nebo vyberte" />
+                    <datalist id="bankCodes"></datalist>
+                    <div class="form-text">Vyberte kód z nabídky nebo jej zadejte.</div>
+                    <div id="bankCodeError" class="text-danger small" style="display:none;">Vyberte platný kód banky z číselníku.</div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="Company.BankId" class="form-label">Banka</label>
+                    <select asp-for="Company.BankId" asp-items="Model.Banks" class="form-select" id="bankSelect">
                         <option value="">-- Vyberte banku --</option>
                     </select>
                 </div>
+            </div>
+        </div>
+    </div>
 
+    <!-- NDA -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0"><i class="bi bi-file-earmark-lock me-2"></i>Dohoda o mlčenlivosti (NDA)</h5>
+        </div>
+        <div class="card-body p-4">
+            <div class="row">
+                <div class="col-12 mb-3">
+                    <div class="form-check">
+                        <input asp-for="Company.NdaSigned" class="form-check-input" type="checkbox" />
+                        <label asp-for="Company.NdaSigned" class="form-check-label fw-semibold">NDA podepsáno</label>
+                    </div>
+                </div>
+                <div class="col-12 mb-3">
+                    @if (!string.IsNullOrWhiteSpace(Model.Company.NdaDocumentPath))
+                    {
+                        <div class="alert alert-info py-2">
+                            Aktuální NDA dokument je uložen. Nahráním nového souboru jej nahradíte.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="form-text mb-2">Zatím není nahrán žádný NDA dokument.</div>
+                    }
+                    <label asp-for="NdaFile" class="form-label">Nový dokument NDA</label>
+                    <input asp-for="NdaFile" type="file" class="form-control" accept=".pdf,.doc,.docx" />
+                    <div class="form-text">Pokud nový soubor nevyberete, stávající dokument zůstane zachován. PDF, DOC nebo DOCX, maximálně 10 MB.</div>
+                    <span asp-validation-for="NdaFile" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.NdaValidFrom" class="form-label">Platnost od</label>
+                    <input asp-for="Company.NdaValidFrom" type="date" class="form-control" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.NdaValidTo" class="form-label">Platnost do</label>
+                    <input asp-for="Company.NdaValidTo" type="date" class="form-control" />
+                </div>
             </div>
         </div>
     </div>
@@ -383,6 +462,54 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+
+            // Výběr banky podle kódu a naopak
+            const bankSelect = document.getElementById("bankSelect");
+            const bankCodeInput = document.getElementById("bankCode");
+            const bankCodeList = document.getElementById("bankCodes");
+            const bankCodeError = document.getElementById("bankCodeError");
+            const banks = @Html.Raw(Model.BanksJson);
+
+            banks.forEach(function (bank) {
+                const option = document.createElement("option");
+                option.value = bank.code;
+                option.label = bank.name;
+                bankCodeList.appendChild(option);
+            });
+
+            function updateBankCode() {
+                const selectedBank = banks.find(bank => bank.id === parseInt(bankSelect.value));
+                bankCodeInput.value = selectedBank ? selectedBank.code : "";
+                bankCodeError.style.display = "none";
+            }
+
+            function updateBankFromCode() {
+                const selectedBank = banks.find(bank => bank.code === bankCodeInput.value.trim());
+                if (selectedBank) {
+                    bankSelect.value = selectedBank.id;
+                    bankCodeError.style.display = "none";
+                } else {
+                    bankSelect.value = "";
+                    bankCodeError.style.display = bankCodeInput.value.trim().length > 0 ? "block" : "none";
+                }
+            }
+
+            bankSelect.addEventListener("change", updateBankCode);
+            bankCodeInput.addEventListener("input", updateBankFromCode);
+            bankCodeInput.addEventListener("change", updateBankFromCode);
+            document.querySelector("form").addEventListener("submit", function (event) {
+                const code = bankCodeInput.value.trim();
+                if (!code) { bankSelect.value = ""; return; }
+                const selectedBank = banks.find(bank => bank.code === code);
+                if (!selectedBank) {
+                    event.preventDefault();
+                    bankCodeError.style.display = "block";
+                    bankCodeInput.focus();
+                    return;
+                }
+                bankSelect.value = selectedBank.id;
+            });
+            updateBankCode();
 
             const postalInput =
                 document.getElementById("postalCodeSearch");

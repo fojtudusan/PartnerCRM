@@ -8,12 +8,14 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h2 class="mb-1">
-            @(Model.ShowArchived ? "Archivované firmy" : "Firmy")
+            @(Model.ShowArchived
+                ? "Sloučené firmy"
+                : Model.ShowDeactivated
+                    ? "Deaktivované firmy"
+                    : "Firmy")
         </h2>
         <p class="text-muted mb-0">
-            @(Model.ShowArchived
-                ? "Evidence firem sloučených do jiných společností"
-                : "Evidence zákazníků, partnerů a investorů")
+            Evidence zákazníků, partnerů a investorů
         </p>
     </div>
 
@@ -23,7 +25,7 @@
             Sloučit firmy
         </a>
 
-        @if (!Model.ShowArchived)
+        @if (!Model.ShowArchived && !Model.ShowDeactivated)
         {
             <a asp-page="./Create" class="btn btn-primary">
                 <i class="bi bi-plus-lg"></i>
@@ -33,13 +35,24 @@
     </div>
 </div>
 
-<div class="mb-3 d-flex gap-2">
+<!-- Přepínání přehledů -->
+<div class="mb-3 d-flex gap-2 flex-wrap">
+
     <a asp-page="./Index"
        asp-route-SearchTerm="@Model.SearchTerm"
        asp-route-SelectedCompanyTypeIds="@string.Join(",", Model.SelectedCompanyTypeIds)"
-       class="btn @(Model.ShowArchived ? "btn-outline-secondary" : "btn-primary")">
+       class="btn @(!Model.ShowArchived && !Model.ShowDeactivated ? "btn-primary" : "btn-outline-secondary")">
         <i class="bi bi-building"></i>
         Aktivní firmy
+    </a>
+
+    <a asp-page="./Index"
+       asp-route-ShowDeactivated="true"
+       asp-route-SearchTerm="@Model.SearchTerm"
+       asp-route-SelectedCompanyTypeIds="@string.Join(",", Model.SelectedCompanyTypeIds)"
+       class="btn @(Model.ShowDeactivated ? "btn-secondary" : "btn-outline-secondary")">
+        <i class="bi bi-pause-circle"></i>
+        Deaktivované firmy
     </a>
 
     <a asp-page="./Index"
@@ -48,11 +61,23 @@
        asp-route-SelectedCompanyTypeIds="@string.Join(",", Model.SelectedCompanyTypeIds)"
        class="btn @(Model.ShowArchived ? "btn-secondary" : "btn-outline-secondary")">
         <i class="bi bi-archive"></i>
-        Archivované firmy
+        Sloučené firmy
     </a>
+
 </div>
 
-<!-- VYHLEDÁVÁNÍ A FILTRACE -->
+<!-- Zpráva o provedené akci -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Vyhledávání a filtrace -->
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
 
@@ -60,6 +85,9 @@
 
             <input type="hidden" name="ShowArchived"
                    value="@Model.ShowArchived" />
+
+            <input type="hidden" name="ShowDeactivated"
+                   value="@Model.ShowDeactivated" />
 
             <div class="row mb-3">
                 <div class="col-md-6">
@@ -108,6 +136,7 @@
 
                 <a asp-page="./Index"
                    asp-route-ShowArchived="@Model.ShowArchived"
+                   asp-route-ShowDeactivated="@Model.ShowDeactivated"
                    class="btn btn-outline-secondary">
                     Vymazat filtry
                 </a>
@@ -118,7 +147,7 @@
     </div>
 </div>
 
-<!-- SEZNAM FIREM -->
+<!-- Seznam firem -->
 <div class="card border-0 shadow-sm">
     <div class="card-body">
 
@@ -127,12 +156,12 @@
 
                 <thead>
                     <tr>
-                        <th>Název firmy</th>
-                        <th>Typ firmy</th>
-                        <th>IČO</th>
-                        <th>DIČ</th>
-                        <th>Web</th>
-                        <th>Sloučeno do</th>
+                        <th>Firma</th>
+                        <th>Kategorie</th>
+                        <th>Stav</th>
+                        <th>Město</th>
+                        <th>Poslední aktivita</th>
+                        <th class="text-center">NDA</th>
                         <th class="text-end">Akce</th>
                     </tr>
                 </thead>
@@ -142,43 +171,54 @@
                     {
                         @foreach (var company in Model.Companies)
                         {
+                            Model.LastActivityDates.TryGetValue(
+                                company.Id,
+                                out var lastActivityDate);
+
                             <tr>
                                 <td class="fw-semibold">
                                     <a asp-page="./Details"
                                        asp-route-id="@company.Id">
                                         @company.Name
                                     </a>
-                                </td>
 
-                                <td>
-                                    @foreach (var type in company.CompanyTypes)
+                                    @if (company.IsMerged)
                                     {
-                                        <span class="badge bg-light text-dark border me-1 mb-1">
-                                            @type.Name
-                                        </span>
+                                        <div class="text-muted small">
+                                            Sloučeno do:
+                                            @company.MergedIntoCompany?.Name
+                                        </div>
                                     }
                                 </td>
 
-                                <td>@company.ICO</td>
-                                <td>@company.DIC</td>
-                                <td>@company.Website</td>
+                                <td>
+                                    @(company.CompanyCategory?.Name ?? "—")
+                                </td>
 
                                 <td>
-                                    @if (company.IsMerged && company.MergedIntoCompany != null)
-                                    {
-                                        <a asp-page="./Details"
-                                           asp-route-id="@company.MergedIntoCompany.Id">
-                                            @company.MergedIntoCompany.Name
-                                        </a>
+                                    @(company.CompanyStatus?.Name ?? "—")
+                                </td>
 
-                                        <div class="text-muted small">
-                                            @(company.MergedAt?.ToLocalTime().ToString("dd.MM.yyyy") ?? "")
-                                        </div>
+                                <td>
+                                    @(company.City?.Name ?? "—")
+                                </td>
+
+                                <td>
+                                    @if (lastActivityDate.HasValue)
+                                    {
+                                        @lastActivityDate.Value.ToString("dd.MM.yyyy")
                                     }
                                     else
                                     {
                                         <span class="text-muted">—</span>
                                     }
+                                </td>
+
+                                <td class="text-center">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           disabled
+                                           checked="@(company.NdaSigned ? "checked" : null)" />
                                 </td>
 
                                 <td class="text-end text-nowrap">
@@ -198,12 +238,29 @@
                                             Upravit
                                         </a>
 
-                                        <a asp-page="./Delete"
-                                           asp-route-id="@company.Id"
-                                           class="btn btn-sm btn-outline-danger">
-                                            <i class="bi bi-trash"></i>
-                                            Smazat
-                                        </a>
+                                        @if (company.IsActive)
+                                        {
+                                            <a asp-page="./Delete"
+                                               asp-route-id="@company.Id"
+                                               class="btn btn-sm btn-outline-warning">
+                                                <i class="bi bi-pause-circle"></i>
+                                                Deaktivovat
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <form method="post"
+                                                  asp-page-handler="Activate"
+                                                  asp-route-id="@company.Id"
+                                                  class="d-inline">
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-success">
+                                                    <i class="bi bi-check-circle"></i>
+                                                    Aktivovat
+                                                </button>
+                                            </form>
+                                        }
                                     }
                                 </td>
                             </tr>

@@ -40,6 +40,8 @@ namespace PartnerCRM.Pages.Contacts
 
         public SelectList CompaniesList { get; set; } = null!;
 
+        public SelectList PositionsList { get; set; } = null!;
+
         public bool EmailDuplicateWarning { get; set; }
 
         public ContactMatch? EmailMatch { get; set; }
@@ -80,12 +82,14 @@ namespace PartnerCRM.Pages.Contacts
             if (currentEmployment != null)
             {
                 Contact.CompanyId = currentEmployment.CompanyId;
+                Contact.Position = currentEmployment.Position;
                 IsPrimary = currentEmployment.IsPrimary;
             }
 
             CurrentPhotoPath = Contact.PhotoPath;
 
             await LoadCompaniesAsync();
+            await LoadContactPositionsAsync();
 
             return Page();
         }
@@ -108,6 +112,7 @@ namespace PartnerCRM.Pages.Contacts
             var companyExists = await _context.Companies
                 .AnyAsync(c =>
                     c.Id == Contact.CompanyId &&
+                    c.IsActive &&
                     !c.IsMerged);
 
             if (!companyExists)
@@ -115,6 +120,21 @@ namespace PartnerCRM.Pages.Contacts
                 ModelState.AddModelError(
                     "Contact.CompanyId",
                     "Vyberte platnou aktivní firmu.");
+            }
+
+            // Kontrola existence pracovní pozice v číselníku
+            if (!string.IsNullOrWhiteSpace(Contact.Position))
+            {
+                var positionExists = await _context.ContactPositions
+                    .AnyAsync(p =>
+                        p.Name == Contact.Position);
+
+                if (!positionExists)
+                {
+                    ModelState.AddModelError(
+                        "Contact.Position",
+                        "Vyberte pracovní pozici z číselníku.");
+                }
             }
 
             // Kontrola duplicitního e-mailu
@@ -171,6 +191,7 @@ namespace PartnerCRM.Pages.Contacts
                 CurrentPhotoPath = contactToUpdate.PhotoPath;
 
                 await LoadCompaniesAsync();
+                await LoadContactPositionsAsync();
 
                 return Page();
             }
@@ -306,7 +327,9 @@ namespace PartnerCRM.Pages.Contacts
         private async Task LoadCompaniesAsync()
         {
             var companies = await _context.Companies
-                .Where(c => !c.IsMerged)
+                .Where(c =>
+                    (c.IsActive && !c.IsMerged) ||
+                    c.Id == Contact.CompanyId)
                 .OrderBy(c => c.Name)
                 .ToListAsync();
 
@@ -315,6 +338,26 @@ namespace PartnerCRM.Pages.Contacts
                 "Id",
                 "Name",
                 Contact.CompanyId);
+        }
+
+        // =====================================
+        // NAČTENÍ PRACOVNÍCH POZIC
+        // =====================================
+
+        private async Task LoadContactPositionsAsync()
+        {
+            var positions = await _context.ContactPositions
+                .Where(p =>
+                    p.IsActive ||
+                    p.Name == Contact.Position)
+                .OrderBy(p => p.Name)
+                .ToListAsync();
+
+            PositionsList = new SelectList(
+                positions,
+                "Name",
+                "Name",
+                Contact.Position);
         }
 
         // =====================================

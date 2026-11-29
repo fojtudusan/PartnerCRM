@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +17,12 @@ namespace PartnerCRM.Pages.Contacts
 
         public Contact Contact { get; set; } = null!;
 
+        public IList<Activity> Activities { get; set; }
+            = new List<Activity>();
+
+        public IList<CrmTask> TaskItems { get; set; }
+            = new List<CrmTask>();
+
         public async Task<IActionResult> OnGetAsync(int id)
         {
             var contact = await _context.Contacts
@@ -30,6 +35,20 @@ namespace PartnerCRM.Pages.Contacts
                 return NotFound();
 
             Contact = contact;
+
+            // Historie aktivit tohoto kontaktu
+            Activities = await _context.Activities
+                .Where(a => a.ContactId == id)
+                .Include(a => a.Company)
+                .OrderByDescending(a => a.ActivityDate)
+                .ToListAsync();
+
+            // Historie úkolů tohoto kontaktu
+            TaskItems = await _context.Tasks
+                .Where(t => t.ContactId == id)
+                .Include(t => t.Company)
+                .OrderByDescending(t => t.DueDate)
+                .ToListAsync();
 
             return Page();
         }

@@ -1,0 +1,207 @@
+﻿
+@page
+@model PartnerCRM.Pages.Catalogs.CompanyDetailedFocusesModel
+
+@{
+    ViewData["Title"] = "Detailní zaměření firem";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Detailní zaměření firem</h2>
+        <p class="text-muted mb-0">
+            Správa konkrétního zaměření a činností jednotlivých firem.
+        </p>
+    </div>
+    <a asp-page="./Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Zpět na číselníky
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h5 class="mb-3">Přidat nové detailní zaměření</h5>
+
+        <form method="post" asp-page-handler="Add">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-9">
+                    <label asp-for="Input.Name" class="form-label">
+                        Název detailního zaměření
+                    </label>
+                    <input asp-for="Input.Name"
+                           class="form-control"
+                           maxlength="500"
+                           required
+                           placeholder="Např. Vývoj a výroba průmyslových robotů" />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-lg"></i> Přidat zaměření
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Seznam detailních zaměření</h5>
+            <span class="badge bg-secondary">
+                Celkem: @Model.DetailedFocuses.Count
+            </span>
+        </div>
+
+        <form method="get" class="mb-3">
+            <div class="input-group">
+                <input type="text"
+                       name="SearchTerm"
+                       value="@Model.SearchTerm"
+                       class="form-control"
+                       placeholder="Vyhledat detailní zaměření..." />
+                <button class="btn btn-outline-primary" type="submit">
+                    <i class="bi bi-search"></i> Hledat
+                </button>
+                <a asp-page="./CompanyDetailedFocuses"
+                   class="btn btn-outline-secondary">
+                    Zrušit
+                </a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Detailní zaměření</th>
+                        <th style="width: 120px;">Stav</th>
+                        <th class="text-end" style="width: 190px;">Akce</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.DetailedFocuses.Any())
+                    {
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">
+                                Nebyla nalezena žádná detailní zaměření.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.DetailedFocuses)
+                        {
+                            <tr>
+                                <td>@item.Name</td>
+                                <td>
+                                    @if (item.IsActive)
+                                    {
+                                        <span class="badge bg-success">Aktivní</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Neaktivní</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editModal"
+                                            data-id="@item.Id"
+                                            data-name="@item.Name">
+                                        <i class="bi bi-pencil"></i> Upravit
+                                    </button>
+
+                                    <form method="post"
+                                          asp-page-handler="Toggle"
+                                          asp-route-id="@item.Id"
+                                          class="d-inline">
+                                        <button type="submit"
+                                                class="btn btn-sm @(item.IsActive ? "btn-outline-danger" : "btn-outline-success")"
+                                                title="@(item.IsActive ? "Deaktivovat" : "Aktivovat")">
+                                            <i class="bi @(item.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header">
+                    <h5 class="modal-title">Upravit detailní zaměření</h5>
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Zavřít"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" asp-for="EditId" id="editId" />
+
+                    <label asp-for="Input.Name" class="form-label">
+                        Název detailního zaměření
+                    </label>
+                    <input asp-for="Input.Name"
+                           id="editName"
+                           class="form-control"
+                           maxlength="500"
+                           required />
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal">
+                        Zrušit
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Uložit změny
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const editModal = document.getElementById('editModal');
+
+        editModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+
+            document.getElementById('editId').value =
+                button.getAttribute('data-id');
+
+            document.getElementById('editName').value =
+                button.getAttribute('data-name');
+        });
+    </script>
+}

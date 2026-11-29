@@ -20,6 +20,9 @@ namespace PartnerCRM.Pages.Tasks
         [BindProperty]
         public CrmTask TaskItem { get; set; } = new();
 
+        [BindProperty]
+        public int? ReturnContactId { get; set; }
+
         public SelectList CompaniesList { get; set; } = null!;
         public SelectList ContactsList { get; set; } = null!;
         public SelectList ActivitiesList { get; set; } = null!;
@@ -27,18 +30,34 @@ namespace PartnerCRM.Pages.Tasks
 
         public async Task OnGetAsync(
             int? companyId,
+            int? contactId,
             DateTime? dueDate,
             int? activityId,
-            int? parentTaskId)
+            int? parentTaskId,
+            int? eventId)
         {
             if (dueDate.HasValue)
                 TaskItem.DueDate = dueDate.Value;
+
+            // Vytvoření úkolu z detailu akce
+            if (eventId.HasValue)
+            {
+                var eventItem = await _context.Events
+                    .FirstOrDefaultAsync(e =>
+                        e.Id == eventId.Value &&
+                        e.IsActive);
+
+                if (eventItem != null)
+                    TaskItem.EventId = eventItem.Id;
+            }
 
             // Vytvoření podúkolu
             if (parentTaskId.HasValue)
             {
                 var parentTask = await _context.Tasks
-                    .FirstOrDefaultAsync(t => t.Id == parentTaskId.Value);
+                    .FirstOrDefaultAsync(t =>
+                        t.Id == parentTaskId.Value &&
+                        t.IsActive);
 
                 if (parentTask != null)
                 {
@@ -46,6 +65,7 @@ namespace PartnerCRM.Pages.Tasks
                     TaskItem.CompanyId = parentTask.CompanyId;
                     TaskItem.ContactId = parentTask.ContactId;
                     TaskItem.ActivityId = parentTask.ActivityId;
+                    TaskItem.EventId = parentTask.EventId;
                 }
             }
             // Vytvoření úkolu z aktivity
@@ -64,6 +84,28 @@ namespace PartnerCRM.Pages.Tasks
                     TaskItem.ContactId = activity.ContactId;
                 }
             }
+            // Vytvoření úkolu z detailu kontaktu
+            else if (contactId.HasValue)
+            {
+                var employment = await _context.ContactEmployments
+                    .Where(e =>
+                        e.ContactId == contactId.Value &&
+                        e.IsCurrent &&
+                        !e.Contact.IsMerged &&
+                        e.Contact.IsActive &&
+                        !e.Company.IsMerged &&
+                        (!companyId.HasValue ||
+                         e.CompanyId == companyId.Value))
+                    .OrderByDescending(e => e.DateFrom)
+                    .FirstOrDefaultAsync();
+
+                if (employment != null)
+                {
+                    TaskItem.ContactId = contactId.Value;
+                    TaskItem.CompanyId = employment.CompanyId;
+                    ReturnContactId = contactId.Value;
+                }
+            }
             // Vytvoření úkolu z firmy
             else if (companyId.HasValue)
             {
@@ -76,7 +118,7 @@ namespace PartnerCRM.Pages.Tasks
                     TaskItem.CompanyId = companyId.Value;
             }
 
-            await LoadListsAsync();
+            await LoadListsAsync(selectPrimaryContact: true);
         }
 
         public async Task<IActionResult> OnPostAsync()
@@ -88,20 +130,37 @@ namespace PartnerCRM.Pages.Tasks
             {
                 parentTask = await _context.Tasks
                     .FirstOrDefaultAsync(t =>
-                        t.Id == TaskItem.ParentTaskId.Value);
+                        t.Id == TaskItem.ParentTaskId.Value &&
+                        t.IsActive);
 
                 if (parentTask == null)
                 {
                     ModelState.AddModelError(
                         "TaskItem.ParentTaskId",
-                        "Vybraný nadřazený úkol neexistuje.");
+                        "Vybraný nadřazený úkol neexistuje nebo je deaktivovaný.");
                 }
                 else
                 {
-                    // Převzetí údajů z nadřazeného úkolu
                     TaskItem.CompanyId = parentTask.CompanyId;
                     TaskItem.ContactId = parentTask.ContactId;
                     TaskItem.ActivityId = parentTask.ActivityId;
+                    TaskItem.EventId = parentTask.EventId;
+                }
+            }
+
+            // Kontrola vazby na akci
+            if (TaskItem.EventId.HasValue)
+            {
+                var eventExists = await _context.Events
+                    .AnyAsync(e =>
+                        e.Id == TaskItem.EventId.Value &&
+                        e.IsActive);
+
+                if (!eventExists)
+                {
+                    ModelState.AddModelError(
+                        "TaskItem.EventId",
+                        "Vybraná akce neexistuje nebo není aktivní.");
                 }
             }
 
@@ -212,8 +271,23 @@ namespace PartnerCRM.Pages.Tasks
 
             await _context.SaveChangesAsync();
 
-            // Při vytvoření běžného úkolu z aktivity
-            // se vrátíme na detail zdrojové aktivity.
+            // Návrat na detail akce
+            if (TaskItem.EventId.HasValue)
+            {
+                return RedirectToPage(
+                    "/Events/Details",
+                    new { id = TaskItem.EventId.Value });
+            }
+
+            // Návrat na detail kontaktu
+            if (ReturnContactId.HasValue)
+            {
+                return RedirectToPage(
+                    "/Contacts/Details",
+                    new { id = ReturnContactId.Value });
+            }
+
+            // Návrat na detail zdrojové aktivity
             if (!TaskItem.ParentTaskId.HasValue &&
                 TaskItem.ActivityId.HasValue)
             {
@@ -225,7 +299,7 @@ namespace PartnerCRM.Pages.Tasks
             return RedirectToPage("./Index");
         }
 
-        private async Task LoadListsAsync()
+        private async Task LoadListsAsync(bool selectPrimaryContact = false)
         {
             CompaniesList = new SelectList(
                 await _context.Companies
@@ -250,20 +324,30 @@ namespace PartnerCRM.Pages.Tasks
             }
 
             var contacts = await contactsQuery
-                .Select(e => e.Contact)
-                .Distinct()
-                .OrderBy(c => c.LastName)
-                .ThenBy(c => c.FirstName)
-                .Select(c => new
+                .OrderByDescending(e => e.IsPrimary)
+                .ThenBy(e => e.Contact.LastName)
+                .ThenBy(e => e.Contact.FirstName)
+                .Select(e => new
                 {
-                    c.Id,
-                    Name = c.LastName + " " + c.FirstName
+                    e.ContactId,
+                    Name = e.Contact.LastName + " " + e.Contact.FirstName,
+                    e.IsPrimary
                 })
                 .ToListAsync();
 
+            if (selectPrimaryContact &&
+                !TaskItem.ContactId.HasValue &&
+                TaskItem.CompanyId.HasValue)
+            {
+                TaskItem.ContactId = contacts
+                    .Where(c => c.IsPrimary)
+                    .Select(c => (int?)c.ContactId)
+                    .FirstOrDefault();
+            }
+
             ContactsList = new SelectList(
                 contacts,
-                "Id",
+                "ContactId",
                 "Name",
                 TaskItem.ContactId);
 
@@ -284,6 +368,7 @@ namespace PartnerCRM.Pages.Tasks
                 TaskItem.ActivityId);
 
             var parentTasks = await _context.Tasks
+                .Where(t => t.IsActive)
                 .Include(t => t.Company)
                 .OrderBy(t => t.Title)
                 .Select(t => new
@@ -310,14 +395,14 @@ namespace PartnerCRM.Pages.Tasks
                     !e.Contact.IsMerged &&
                     e.Contact.IsActive &&
                     !e.Company.IsMerged)
-                .Select(e => e.Contact)
-                .Distinct()
-                .OrderBy(c => c.LastName)
-                .ThenBy(c => c.FirstName)
-                .Select(c => new
+                .OrderByDescending(e => e.IsPrimary)
+                .ThenBy(e => e.Contact.LastName)
+                .ThenBy(e => e.Contact.FirstName)
+                .Select(e => new
                 {
-                    id = c.Id,
-                    name = c.FirstName + " " + c.LastName
+                    id = e.ContactId,
+                    name = e.Contact.FirstName + " " + e.Contact.LastName,
+                    isPrimary = e.IsPrimary
                 })
                 .ToListAsync();
 

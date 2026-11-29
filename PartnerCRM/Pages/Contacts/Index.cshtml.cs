@@ -22,6 +22,9 @@ namespace PartnerCRM.Pages.Contacts
         public bool ShowArchived { get; set; }
         public bool ShowInactive { get; set; }
 
+        [BindProperty(SupportsGet = true)]
+        public string? SearchTerm { get; set; }
+
         public async Task OnGetAsync(
             bool showArchived = false,
             bool showInactive = false)
@@ -37,6 +40,25 @@ namespace PartnerCRM.Pages.Contacts
                 query = query.Where(c => c.IsActive != ShowInactive);
             }
 
+            // Vyhledávání podle jména, příjmení,
+            // firmy nebo e-mailu.
+            if (!string.IsNullOrWhiteSpace(SearchTerm))
+            {
+                var search = SearchTerm.Trim();
+
+                query = query.Where(c =>
+                    c.FirstName.Contains(search) ||
+                    c.LastName.Contains(search) ||
+                    (c.FirstName + " " + c.LastName).Contains(search) ||
+                    (c.Email != null && c.Email.Contains(search)) ||
+                    (c.Company != null && c.Company.Name.Contains(search)) ||
+                    c.Employments.Any(e =>
+                        e.IsCurrent &&
+                        e.Company != null &&
+                        e.Company.Name.Contains(search))
+                );
+            }
+
             Contacts = await query
                 .Include(c => c.Company)
                 .Include(c => c.MergedIntoContact)
@@ -50,7 +72,9 @@ namespace PartnerCRM.Pages.Contacts
         public async Task<IActionResult> OnPostActivateAsync(int id)
         {
             var contact = await _context.Contacts
-                .FirstOrDefaultAsync(c => c.Id == id && !c.IsMerged);
+                .FirstOrDefaultAsync(c =>
+                    c.Id == id &&
+                    !c.IsMerged);
 
             if (contact == null)
             {

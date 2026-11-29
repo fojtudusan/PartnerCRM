@@ -24,13 +24,41 @@ namespace PartnerCRM.Pages.Marketing
 
         public List<EmailTemplate> EmailTemplates { get; set; } = new();
 
+        public List<MarketingCampaignStatus> CampaignStatuses { get; set; } = new();
+
         [BindProperty]
         public List<int> SelectedEmploymentIds { get; set; } = new();
+
+        private static bool IsPreparation(string? status)
+        {
+            return status == "Příprava" || status == "V přípravě";
+        }
+
+        private async Task SetPreparationStatusAsync(MarketingCampaign campaign)
+        {
+            var preparationStatus = await _context.MarketingCampaignStatuses
+                .FirstOrDefaultAsync(s =>
+                    s.Name == "V přípravě" &&
+                    s.IsActive);
+
+            if (preparationStatus != null)
+            {
+                campaign.MarketingCampaignStatusId = preparationStatus.Id;
+                campaign.MarketingCampaignStatus = preparationStatus;
+                campaign.Status = "V přípravě";
+            }
+            else
+            {
+                // Záložní varianta pro případ, že stav ještě není v číselníku.
+                campaign.Status = "Příprava";
+            }
+        }
 
         public async Task<IActionResult> OnGetAsync(int id)
         {
             var campaign = await _context.MarketingCampaigns
                 .Include(c => c.EmailTemplate)
+                .Include(c => c.MarketingCampaignStatus)
                 .Include(c => c.Recipients)
                     .ThenInclude(r => r.Company)
                 .Include(c => c.Recipients)
@@ -62,6 +90,11 @@ namespace PartnerCRM.Pages.Marketing
                 .OrderBy(e => e.Name)
                 .ToListAsync();
 
+            CampaignStatuses = await _context.MarketingCampaignStatuses
+                .Where(s => s.IsActive)
+                .OrderBy(s => s.Name)
+                .ToListAsync();
+
             return Page();
         }
 
@@ -74,10 +107,10 @@ namespace PartnerCRM.Pages.Marketing
             if (campaign == null)
                 return NotFound();
 
-            if (campaign.Status != "Příprava")
+            if (!IsPreparation(campaign.Status))
             {
                 TempData["Error"] =
-                    "Příjemce lze přidávat pouze do kampaně ve stavu Příprava.";
+                    "Příjemce lze přidávat pouze do kampaně ve stavu V přípravě.";
 
                 return RedirectToPage(new { id });
             }
@@ -187,10 +220,10 @@ namespace PartnerCRM.Pages.Marketing
             if (campaign == null)
                 return NotFound();
 
-            if (campaign.Status != "Příprava")
+            if (!IsPreparation(campaign.Status))
             {
                 TempData["Error"] =
-                    "Příjemce lze přidávat pouze do kampaně ve stavu Příprava.";
+                    "Příjemce lze přidávat pouze do kampaně ve stavu V přípravě.";
 
                 return RedirectToPage(new { id });
             }
@@ -261,10 +294,10 @@ namespace PartnerCRM.Pages.Marketing
             if (campaign == null)
                 return NotFound();
 
-            if (campaign.Status != "Příprava")
+            if (!IsPreparation(campaign.Status))
             {
                 TempData["Error"] =
-                    "Příjemce lze odebrat pouze z kampaně ve stavu Příprava.";
+                    "Příjemce lze odebrat pouze z kampaně ve stavu V přípravě.";
 
                 return RedirectToPage(new { id });
             }
@@ -302,9 +335,10 @@ namespace PartnerCRM.Pages.Marketing
             int id,
             string name,
             string? description,
-            int? emailTemplateId)
+            int? emailTemplateId,
+            int? marketingCampaignStatusId)
         {
-            name = name.Trim();
+            name = name?.Trim() ?? string.Empty;
 
             if (string.IsNullOrWhiteSpace(name) || name.Length > 150)
             {
@@ -323,15 +357,16 @@ namespace PartnerCRM.Pages.Marketing
             }
 
             var campaign = await _context.MarketingCampaigns
+                .Include(c => c.Recipients)
                 .FirstOrDefaultAsync(c => c.Id == id);
 
             if (campaign == null)
                 return NotFound();
 
-            if (campaign.Status != "Příprava")
+            if (!IsPreparation(campaign.Status))
             {
                 TempData["Error"] =
-                    "Upravit lze pouze akci ve stavu Příprava.";
+                    "Upravit lze pouze akci ve stavu V přípravě.";
 
                 return RedirectToPage(new { id });
             }
@@ -352,9 +387,48 @@ namespace PartnerCRM.Pages.Marketing
                 }
             }
 
+            if (!marketingCampaignStatusId.HasValue)
+            {
+                TempData["Error"] =
+                    "Vyberte stav marketingové kampaně.";
+
+                return RedirectToPage(new { id });
+            }
+
+            var selectedStatus = await _context.MarketingCampaignStatuses
+                .FirstOrDefaultAsync(s =>
+                    s.Id == marketingCampaignStatusId.Value &&
+                    s.IsActive);
+
+            if (selectedStatus == null)
+            {
+                TempData["Error"] =
+                    "Vybraný stav kampaně neexistuje nebo není aktivní.";
+
+                return RedirectToPage(new { id });
+            }
+
+            // Stav Odesláno lze nastavit až po zpracování všech příjemců.
+            if (selectedStatus.Name == "Odesláno")
+            {
+                if (!campaign.Recipients.Any() ||
+                    campaign.Recipients.Any(r => r.Status != "Odesláno"))
+                {
+                    TempData["Error"] =
+                        "Kampaň lze označit jako Odesláno až poté, " +
+                        "co byli zpracováni všichni její příjemci.";
+
+                    return RedirectToPage(new { id });
+                }
+            }
+
             campaign.Name = name;
             campaign.Description = description?.Trim();
             campaign.EmailTemplateId = emailTemplateId;
+
+            campaign.MarketingCampaignStatusId = selectedStatus.Id;
+            campaign.MarketingCampaignStatus = selectedStatus;
+            campaign.Status = selectedStatus.Name;
 
             await _context.SaveChangesAsync();
 
@@ -381,7 +455,7 @@ namespace PartnerCRM.Pages.Marketing
                 return RedirectToPage(new { id });
             }
 
-            campaign.Status = "Příprava";
+            await SetPreparationStatusAsync(campaign);
 
             await _context.SaveChangesAsync();
 
@@ -440,9 +514,11 @@ namespace PartnerCRM.Pages.Marketing
                 recipient.ErrorMessage = null;
             }
 
-            // Po simulaci se kampaň automaticky vrátí do přípravy
-            campaign.Status = "Příprava";
+            // Po každé dávce se kampaň vrátí do přípravy.
+            // Díky tomu lze přidat další kontakty a rozesílání zopakovat.
             campaign.SentAt = now;
+
+            await SetPreparationStatusAsync(campaign);
 
             await _context.SaveChangesAsync();
 
@@ -450,7 +526,7 @@ namespace PartnerCRM.Pages.Marketing
                 $"Simulace odeslání byla dokončena. " +
                 $"Úspěšně zpracováno {recipientsToSend.Count} příjemců. " +
                 "Žádné skutečné e-maily nebyly odeslány. " +
-                "Kampaň je nyní zpět ve stavu Příprava.";
+                "Kampaň je nyní zpět ve stavu V přípravě.";
 
             return RedirectToPage(new { id });
         }

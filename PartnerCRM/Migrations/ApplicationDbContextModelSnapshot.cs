@@ -233,6 +233,9 @@ namespace PartnerCRM.Migrations
                     b.Property<DateTime>("ActivityDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ActivityTypeId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("CompanyId")
                         .HasColumnType("INTEGER");
 
@@ -243,8 +246,15 @@ namespace PartnerCRM.Migrations
                         .HasMaxLength(3000)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("MarketingCampaignId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("MeetingLocation")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("ParentActivityId")
                         .HasColumnType("INTEGER");
@@ -267,6 +277,8 @@ namespace PartnerCRM.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActivityTypeId");
 
                     b.HasIndex("CompanyId");
 
@@ -317,6 +329,69 @@ namespace PartnerCRM.Migrations
                     b.ToTable("ActivityAttachments");
                 });
 
+            modelBuilder.Entity("PartnerCRM.Models.ActivityContactParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContactId");
+
+                    b.HasIndex("ActivityId", "ContactId")
+                        .IsUnique();
+
+                    b.ToTable("ActivityContactParticipants");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.ActivityInternalPerson", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("InternalPersonId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InternalPersonId");
+
+                    b.HasIndex("ActivityId", "InternalPersonId")
+                        .IsUnique();
+
+                    b.ToTable("ActivityInternalPersons");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.ActivityType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ActivityTypes");
+                });
+
             modelBuilder.Entity("PartnerCRM.Models.Bank", b =>
                 {
                     b.Property<int>("Id")
@@ -328,12 +403,18 @@ namespace PartnerCRM.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BankCode")
+                        .IsUnique();
 
                     b.ToTable("Banks");
                 });
@@ -345,6 +426,9 @@ namespace PartnerCRM.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("CountryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
@@ -384,6 +468,24 @@ namespace PartnerCRM.Migrations
                     b.Property<int?>("CityId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CompanyCategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompanyDetailedFocusId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompanyIndustryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompanyOperationTypeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompanySourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompanyStatusId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("CountryId")
                         .HasColumnType("INTEGER");
 
@@ -392,6 +494,9 @@ namespace PartnerCRM.Migrations
 
                     b.Property<string>("DIC")
                         .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DeactivatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Email")
@@ -410,6 +515,9 @@ namespace PartnerCRM.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsMerged")
                         .HasColumnType("INTEGER");
 
@@ -422,6 +530,10 @@ namespace PartnerCRM.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NdaDocumentPath")
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("NdaDocumentUrl")
@@ -462,6 +574,18 @@ namespace PartnerCRM.Migrations
 
                     b.HasIndex("CityId");
 
+                    b.HasIndex("CompanyCategoryId");
+
+                    b.HasIndex("CompanyDetailedFocusId");
+
+                    b.HasIndex("CompanyIndustryId");
+
+                    b.HasIndex("CompanyOperationTypeId");
+
+                    b.HasIndex("CompanySourceId");
+
+                    b.HasIndex("CompanyStatusId");
+
                     b.HasIndex("CountryId");
 
                     b.HasIndex("MergedIntoCompanyId");
@@ -471,10 +595,127 @@ namespace PartnerCRM.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("PartnerCRM.Models.CompanyCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanyCategories");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.CompanyDetailedFocus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanyDetailedFocuses");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.CompanyIndustry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanyIndustries");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.CompanyOperationType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanyOperationTypes");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.CompanySource", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanySources");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.CompanyStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanyStatuses");
+                });
+
             modelBuilder.Entity("PartnerCRM.Models.CompanyType", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
@@ -494,6 +735,9 @@ namespace PartnerCRM.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("CompanyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompanySourceId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Email")
@@ -542,6 +786,8 @@ namespace PartnerCRM.Migrations
 
                     b.HasIndex("CompanyId");
 
+                    b.HasIndex("CompanySourceId");
+
                     b.HasIndex("MergedIntoContactId");
 
                     b.ToTable("Contacts");
@@ -557,6 +803,9 @@ namespace PartnerCRM.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("ContactId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ContactPositionId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("DateFrom")
@@ -587,7 +836,28 @@ namespace PartnerCRM.Migrations
 
                     b.HasIndex("ContactId");
 
+                    b.HasIndex("ContactPositionId");
+
                     b.ToTable("ContactEmployments");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.ContactPosition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContactPositions");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.Country", b =>
@@ -605,6 +875,9 @@ namespace PartnerCRM.Migrations
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsDefault")
                         .HasColumnType("INTEGER");
@@ -637,12 +910,24 @@ namespace PartnerCRM.Migrations
                     b.Property<int?>("ContactId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("CrmTaskStatusId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Description")
                         .HasMaxLength(3000)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("EventId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MarketingCampaignId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int?>("ParentTaskId")
                         .HasColumnType("INTEGER");
@@ -670,9 +955,34 @@ namespace PartnerCRM.Migrations
 
                     b.HasIndex("ContactId");
 
+                    b.HasIndex("CrmTaskStatusId");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("MarketingCampaignId");
+
                     b.HasIndex("ParentTaskId");
 
                     b.ToTable("Tasks");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.CrmTaskStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CrmTaskStatuses");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.EmailTemplate", b =>
@@ -706,6 +1016,223 @@ namespace PartnerCRM.Migrations
                     b.ToTable("EmailTemplates");
                 });
 
+            modelBuilder.Entity("PartnerCRM.Models.Event", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(5000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EventTypeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LeaderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("MarketingCampaignId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Organizer")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventTypeId");
+
+                    b.HasIndex("LeaderId");
+
+                    b.HasIndex("MarketingCampaignId");
+
+                    b.ToTable("Events");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.EventAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("EventAttachments");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.EventExternalParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContactId");
+
+                    b.HasIndex("EventId", "ContactId")
+                        .IsUnique();
+
+                    b.ToTable("EventExternalParticipants");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.EventParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("InternalPersonId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InternalPersonId");
+
+                    b.HasIndex("EventId", "InternalPersonId")
+                        .IsUnique();
+
+                    b.ToTable("EventParticipants");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.EventType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EventTypes");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.InternalPerson", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ContactPositionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContactPositionId");
+
+                    b.ToTable("InternalPersons");
+                });
+
             modelBuilder.Entity("PartnerCRM.Models.MarketingCampaign", b =>
                 {
                     b.Property<int>("Id")
@@ -720,6 +1247,9 @@ namespace PartnerCRM.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("EmailTemplateId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MarketingCampaignStatusId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")
@@ -739,7 +1269,28 @@ namespace PartnerCRM.Migrations
 
                     b.HasIndex("EmailTemplateId");
 
+                    b.HasIndex("MarketingCampaignStatusId");
+
                     b.ToTable("MarketingCampaigns");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.MarketingCampaignStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MarketingCampaignStatuses");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.MarketingRecipient", b =>
@@ -958,6 +1509,11 @@ namespace PartnerCRM.Migrations
 
             modelBuilder.Entity("PartnerCRM.Models.Activity", b =>
                 {
+                    b.HasOne("PartnerCRM.Models.ActivityType", "ActivityType")
+                        .WithMany()
+                        .HasForeignKey("ActivityTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PartnerCRM.Models.Company", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
@@ -983,6 +1539,8 @@ namespace PartnerCRM.Migrations
                         .HasForeignKey("TaskId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.Navigation("ActivityType");
+
                     b.Navigation("Company");
 
                     b.Navigation("Contact");
@@ -1003,6 +1561,44 @@ namespace PartnerCRM.Migrations
                         .IsRequired();
 
                     b.Navigation("Activity");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.ActivityContactParticipant", b =>
+                {
+                    b.HasOne("PartnerCRM.Models.Activity", "Activity")
+                        .WithMany("ContactParticipants")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PartnerCRM.Models.Contact", "Contact")
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("Contact");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.ActivityInternalPerson", b =>
+                {
+                    b.HasOne("PartnerCRM.Models.Activity", "Activity")
+                        .WithMany("InternalParticipants")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PartnerCRM.Models.InternalPerson", "InternalPerson")
+                        .WithMany()
+                        .HasForeignKey("InternalPersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("InternalPerson");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.City", b =>
@@ -1026,6 +1622,30 @@ namespace PartnerCRM.Migrations
                         .WithMany()
                         .HasForeignKey("CityId");
 
+                    b.HasOne("PartnerCRM.Models.CompanyCategory", "CompanyCategory")
+                        .WithMany()
+                        .HasForeignKey("CompanyCategoryId");
+
+                    b.HasOne("PartnerCRM.Models.CompanyDetailedFocus", "CompanyDetailedFocus")
+                        .WithMany()
+                        .HasForeignKey("CompanyDetailedFocusId");
+
+                    b.HasOne("PartnerCRM.Models.CompanyIndustry", "CompanyIndustry")
+                        .WithMany()
+                        .HasForeignKey("CompanyIndustryId");
+
+                    b.HasOne("PartnerCRM.Models.CompanyOperationType", "CompanyOperationType")
+                        .WithMany()
+                        .HasForeignKey("CompanyOperationTypeId");
+
+                    b.HasOne("PartnerCRM.Models.CompanySource", "CompanySource")
+                        .WithMany()
+                        .HasForeignKey("CompanySourceId");
+
+                    b.HasOne("PartnerCRM.Models.CompanyStatus", "CompanyStatus")
+                        .WithMany()
+                        .HasForeignKey("CompanyStatusId");
+
                     b.HasOne("PartnerCRM.Models.Country", "Country")
                         .WithMany()
                         .HasForeignKey("CountryId");
@@ -1044,6 +1664,18 @@ namespace PartnerCRM.Migrations
 
                     b.Navigation("City");
 
+                    b.Navigation("CompanyCategory");
+
+                    b.Navigation("CompanyDetailedFocus");
+
+                    b.Navigation("CompanyIndustry");
+
+                    b.Navigation("CompanyOperationType");
+
+                    b.Navigation("CompanySource");
+
+                    b.Navigation("CompanyStatus");
+
                     b.Navigation("Country");
 
                     b.Navigation("MergedIntoCompany");
@@ -1059,12 +1691,18 @@ namespace PartnerCRM.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("PartnerCRM.Models.CompanySource", "CompanySource")
+                        .WithMany()
+                        .HasForeignKey("CompanySourceId");
+
                     b.HasOne("PartnerCRM.Models.Contact", "MergedIntoContact")
                         .WithMany("MergedContacts")
                         .HasForeignKey("MergedIntoContactId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Company");
+
+                    b.Navigation("CompanySource");
 
                     b.Navigation("MergedIntoContact");
                 });
@@ -1083,9 +1721,16 @@ namespace PartnerCRM.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PartnerCRM.Models.ContactPosition", "PositionLookup")
+                        .WithMany()
+                        .HasForeignKey("ContactPositionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Company");
 
                     b.Navigation("Contact");
+
+                    b.Navigation("PositionLookup");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.CrmTask", b =>
@@ -1103,6 +1748,20 @@ namespace PartnerCRM.Migrations
                         .WithMany()
                         .HasForeignKey("ContactId");
 
+                    b.HasOne("PartnerCRM.Models.CrmTaskStatus", "CrmTaskStatus")
+                        .WithMany()
+                        .HasForeignKey("CrmTaskStatusId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PartnerCRM.Models.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("PartnerCRM.Models.MarketingCampaign", "MarketingCampaign")
+                        .WithMany()
+                        .HasForeignKey("MarketingCampaignId");
+
                     b.HasOne("PartnerCRM.Models.CrmTask", "ParentTask")
                         .WithMany("ChildTasks")
                         .HasForeignKey("ParentTaskId")
@@ -1114,7 +1773,98 @@ namespace PartnerCRM.Migrations
 
                     b.Navigation("Contact");
 
+                    b.Navigation("CrmTaskStatus");
+
+                    b.Navigation("Event");
+
+                    b.Navigation("MarketingCampaign");
+
                     b.Navigation("ParentTask");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.Event", b =>
+                {
+                    b.HasOne("PartnerCRM.Models.EventType", "EventTypeLookup")
+                        .WithMany()
+                        .HasForeignKey("EventTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PartnerCRM.Models.InternalPerson", "Leader")
+                        .WithMany()
+                        .HasForeignKey("LeaderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PartnerCRM.Models.MarketingCampaign", "MarketingCampaign")
+                        .WithMany()
+                        .HasForeignKey("MarketingCampaignId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("EventTypeLookup");
+
+                    b.Navigation("Leader");
+
+                    b.Navigation("MarketingCampaign");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.EventAttachment", b =>
+                {
+                    b.HasOne("PartnerCRM.Models.Event", "Event")
+                        .WithMany("Attachments")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.EventExternalParticipant", b =>
+                {
+                    b.HasOne("PartnerCRM.Models.Contact", "Contact")
+                        .WithMany()
+                        .HasForeignKey("ContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PartnerCRM.Models.Event", "Event")
+                        .WithMany("ExternalParticipants")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Contact");
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.EventParticipant", b =>
+                {
+                    b.HasOne("PartnerCRM.Models.Event", "Event")
+                        .WithMany("Participants")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PartnerCRM.Models.InternalPerson", "InternalPerson")
+                        .WithMany()
+                        .HasForeignKey("InternalPersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("InternalPerson");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.InternalPerson", b =>
+                {
+                    b.HasOne("PartnerCRM.Models.ContactPosition", "PositionLookup")
+                        .WithMany()
+                        .HasForeignKey("ContactPositionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PositionLookup");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.MarketingCampaign", b =>
@@ -1124,7 +1874,14 @@ namespace PartnerCRM.Migrations
                         .HasForeignKey("EmailTemplateId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PartnerCRM.Models.MarketingCampaignStatus", "MarketingCampaignStatus")
+                        .WithMany()
+                        .HasForeignKey("MarketingCampaignStatusId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("EmailTemplate");
+
+                    b.Navigation("MarketingCampaignStatus");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.MarketingRecipient", b =>
@@ -1169,6 +1926,10 @@ namespace PartnerCRM.Migrations
                     b.Navigation("Attachments");
 
                     b.Navigation("ChildActivities");
+
+                    b.Navigation("ContactParticipants");
+
+                    b.Navigation("InternalParticipants");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.Company", b =>
@@ -1199,6 +1960,15 @@ namespace PartnerCRM.Migrations
                     b.Navigation("Activities");
 
                     b.Navigation("ChildTasks");
+                });
+
+            modelBuilder.Entity("PartnerCRM.Models.Event", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("ExternalParticipants");
+
+                    b.Navigation("Participants");
                 });
 
             modelBuilder.Entity("PartnerCRM.Models.MarketingCampaign", b =>

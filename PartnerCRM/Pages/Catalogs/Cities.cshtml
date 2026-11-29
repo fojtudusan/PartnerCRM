@@ -1,0 +1,288 @@
+﻿
+@page
+@model PartnerCRM.Pages.Catalogs.CitiesModel
+
+@{
+    ViewData["Title"] = "Města a PSČ";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Města a PSČ</h2>
+            <p class="text-muted mb-0">
+                Správa měst, poštovních směrovacích čísel a kódů RÚIAN.
+            </p>
+        </div>
+
+        <a asp-page="/Catalogs/Index" class="btn btn-outline-secondary">
+            Zpět na číselníky
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Přidat město a PSČ</strong>
+        </div>
+
+        <div class="card-body">
+            <form method="post" asp-page-handler="Add">
+                <div class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label">Stát</label>
+                        <select asp-for="NewCountryId" class="form-select" required>
+                            <option value="">-- Vyberte stát --</option>
+                            @foreach (var country in Model.Countries.Where(c => c.IsActive))
+                            {
+                                <option value="@country.Id">@country.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Název města</label>
+                        <input asp-for="NewName"
+                               class="form-control"
+                               maxlength="150"
+                               required />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">PSČ</label>
+                        <input asp-for="NewPostalCode"
+                               class="form-control"
+                               maxlength="10"
+                               required />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Kód RÚIAN</label>
+                        <input asp-for="NewRuianMunicipalityCode"
+                               class="form-control"
+                               maxlength="6" />
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Přidat
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <strong>Seznam měst a PSČ</strong>
+
+                <form method="get" class="d-flex gap-2">
+                    <input type="text"
+                           name="search"
+                           value="@Request.Query["search"]"
+                           class="form-control"
+                           placeholder="Hledat město, PSČ, RÚIAN nebo stát..." />
+
+                    <button type="submit" class="btn btn-outline-primary">
+                        Hledat
+                    </button>
+
+                    <a asp-page="/Catalogs/Cities"
+                       class="btn btn-outline-secondary">
+                        Zrušit
+                    </a>
+                </form>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Stát</th>
+                            <th>Město</th>
+                            <th>PSČ</th>
+                            <th>Kód RÚIAN</th>
+                            <th>Stav</th>
+                            <th class="text-end">Akce</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var city in Model.Cities)
+                        {
+                            <tr>
+                                <td>@city.Country.Name</td>
+                                <td><strong>@city.Name</strong></td>
+                                <td>@city.PostalCode</td>
+                                <td>@(city.RuianMunicipalityCode ?? "—")</td>
+
+                                <td>
+                                    @if (city.IsActive)
+                                    {
+                                        <span class="badge bg-success">Aktivní</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Neaktivní</span>
+                                    }
+                                </td>
+
+                                <td class="text-end text-nowrap">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editModal"
+                                            data-id="@city.Id"
+                                            data-name="@city.Name"
+                                            data-postal-code="@city.PostalCode"
+                                            data-ruian="@city.RuianMunicipalityCode"
+                                            data-country-id="@city.CountryId">
+                                        Upravit
+                                    </button>
+
+                                    <form method="post"
+                                          asp-page-handler="ToggleActive"
+                                          asp-route-id="@city.Id"
+                                          class="d-inline">
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-secondary">
+                                            @(city.IsActive ? "Deaktivovat" : "Aktivovat")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Cities.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    Nebyla nalezena žádná města.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dialog pro úpravu města -->
+<div class="modal fade" id="editModal" tabindex="-1"
+     aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">
+                        Upravit město a PSČ
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="id" id="editId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Stát</label>
+                        <select name="countryId" id="editCountryId"
+                                class="form-select" required>
+                            @foreach (var country in Model.Countries)
+                            {
+                                <option value="@country.Id">@country.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Název města</label>
+                        <input type="text" name="name" id="editName"
+                               class="form-control" maxlength="150" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">PSČ</label>
+                        <input type="text" name="postalCode" id="editPostalCode"
+                               class="form-control" maxlength="10" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Kód RÚIAN</label>
+                        <input type="text" name="ruianMunicipalityCode"
+                               id="editRuian"
+                               class="form-control" maxlength="6" />
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Zrušit
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Uložit změny
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const editModal = document.getElementById("editModal");
+
+            editModal.addEventListener("show.bs.modal", function (event) {
+                const button = event.relatedTarget;
+
+                document.getElementById("editId").value =
+                    button.getAttribute("data-id");
+
+                document.getElementById("editName").value =
+                    button.getAttribute("data-name");
+
+                document.getElementById("editPostalCode").value =
+                    button.getAttribute("data-postal-code");
+
+                document.getElementById("editRuian").value =
+                    button.getAttribute("data-ruian") || "";
+
+                document.getElementById("editCountryId").value =
+                    button.getAttribute("data-country-id");
+            });
+        });
+    </script>
+}

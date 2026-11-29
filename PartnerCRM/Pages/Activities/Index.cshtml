@@ -1,4 +1,5 @@
-﻿@page
+﻿
+@page
 @model PartnerCRM.Pages.Activities.IndexModel
 
 @{
@@ -19,71 +20,63 @@
     </a>
 </div>
 
-        <form method="get" class="card mb-3">
-            <div class="card-body">
-                <div class="row align-items-end">
-                   <div class="col-md-5">
-    <label asp-for="CompanyId" class="form-label">
-        Filtrovat podle firmy
-    </label>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
 
-    <select asp-for="CompanyId"
-            asp-items="Model.CompaniesList"
-            class="form-select">
-        <option value="">Všechny firmy</option>
-    </select>
-</div>
-
-<div class="col-md-4">
-    <label asp-for="ActivityType" class="form-label">
-        Typ aktivity
-    </label>
-
-    <select asp-for="ActivityType" class="form-select">
-        <option value="">Všechny typy</option>
-        <option value="Telefonát">Telefonát</option>
-        <option value="E-mail">E-mail</option>
-        <option value="Schůzka">Osobní schůzka</option>
-        <option value="Online jednání">Online jednání</option>
-        <option value="Poznámka">Poznámka</option>
-    </select>
-</div>
-<div class="col-md-3">
-    <label asp-for="DateFrom" class="form-label">
-        Od data
-    </label>
-
-    <input asp-for="DateFrom"
-           type="date"
-           class="form-control" />
-</div>
-
-<div class="col-md-3">
-    <label asp-for="DateTo" class="form-label">
-        Do data
-    </label>
-
-    <input asp-for="DateTo"
-           type="date"
-           class="form-control" />
-</div>
-
-                    <div class="col-auto">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-funnel"></i> Filtrovat
-                        </button>
-
-                        <a asp-page="./Index"
-                           class="btn btn-outline-secondary">
-                            Zrušit filtr
-                        </a>
-                    </div>
-                </div>
+<form method="get" class="card mb-3">
+    <div class="card-body">
+        <div class="row align-items-end g-3">
+            <div class="col-md-5">
+                <label asp-for="CompanyId" class="form-label">Filtrovat podle firmy</label>
+                <select asp-for="CompanyId" asp-items="Model.CompaniesList" class="form-select">
+                    <option value="">Všechny firmy</option>
+                </select>
             </div>
-        </form>
 
-        @if (Model.Activities.Any())
-        {
+            <div class="col-md-4">
+                <label asp-for="ActivityType" class="form-label">Typ aktivity</label>
+                <select asp-for="ActivityType" class="form-select">
+                    <option value="">Všechny typy</option>
+                    <option value="Telefonát">Telefonát</option>
+                    <option value="E-mail">E-mail</option>
+                    <option value="Schůzka">Osobní schůzka</option>
+                    <option value="Online jednání">Online jednání</option>
+                    <option value="Poznámka">Poznámka</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="DateFrom" class="form-label">Od data</label>
+                <input asp-for="DateFrom" type="date" class="form-control" />
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="DateTo" class="form-label">Do data</label>
+                <input asp-for="DateTo" type="date" class="form-control" />
+            </div>
+
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-funnel"></i> Filtrovat
+                </button>
+
+                <a asp-page="./Index" class="btn btn-outline-secondary">
+                    Zrušit filtr
+                </a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    @if (Model.Activities.Any())
+    {
+        <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
@@ -101,9 +94,7 @@
                     @foreach (var activity in Model.Activities)
                     {
                         <tr>
-                            <td>
-                                @activity.ActivityDate.ToString("dd.MM.yyyy HH:mm")
-                            </td>
+                            <td>@activity.ActivityDate.ToString("dd.MM.yyyy HH:mm")</td>
 
                             <td>
                                 @{
@@ -118,15 +109,13 @@
                                     };
                                 }
 
-                                <span class="badge @badgeClass">
-                                    @activity.Type
-                                </span>
+                                <span class="badge @badgeClass">@activity.Type</span>
                             </td>
 
-                             <td>
+                            <td>
                                 <a asp-page="./Details"
-                                    asp-route-id="@activity.Id"
-                                    class="text-decoration-none fw-semibold">
+                                   asp-route-id="@activity.Id"
+                                   class="text-decoration-none fw-semibold">
                                     @activity.Subject
                                 </a>
                             </td>
@@ -137,7 +126,7 @@
                                 @if (activity.Contact != null)
                                 {
                                     @activity.Contact.FirstName
-                                    @: 
+                                    @:
                                     @activity.Contact.LastName
                                 }
                                 else
@@ -149,31 +138,44 @@
                             <td>@activity.Result</td>
 
                             <td class="text-nowrap">
-                                <a asp-page="./Edit"
-                                   asp-route-id="@activity.Id"
-                                   class="btn btn-sm btn-outline-primary"
-                                   title="Upravit">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
+                                <a asp-page="./Details"
+   asp-route-id="@activity.Id"
+   class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-eye"></i> Detail
+</a>
 
-                                <a asp-page="./Delete"
-                                   asp-route-id="@activity.Id"
-                                   class="btn btn-sm btn-outline-danger"
-                                   title="Smazat">
-                                    <i class="bi bi-trash"></i>
-                                </a>
+<a asp-page="./Edit"
+   asp-route-id="@activity.Id"
+   class="btn btn-sm btn-outline-primary">
+    <i class="bi bi-pencil"></i> Upravit
+</a>
+
+<form method="post"
+      asp-page-handler="Deactivate"
+      class="d-inline"
+      onsubmit="return confirm('Opravdu chcete tuto aktivitu deaktivovat?');">
+
+    <input type="hidden" name="id" value="@activity.Id" />
+    <input type="hidden" asp-for="CompanyId" />
+    <input type="hidden" asp-for="ActivityType" />
+    <input type="hidden" asp-for="DateFrom" />
+    <input type="hidden" asp-for="DateTo" />
+
+    <button type="submit" class="btn btn-sm btn-outline-danger">
+        <i class="bi bi-x-circle"></i> Deaktivovat
+    </button>
+</form>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-        }
-        else
-        {
-            <div class="p-4 text-muted">
-                Zatím nejsou evidovány žádné aktivity.
-            </div>
-        }
-
-    </div>
+        </div>
+    }
+    else
+    {
+        <div class="p-4 text-muted">
+            Zatím nejsou evidovány žádné aktivní aktivity.
+        </div>
+    }
 </div>

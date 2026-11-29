@@ -16,11 +16,23 @@ namespace PartnerCRM.Models
 
         public int? ContactId { get; set; }
 
-        // Zdrojová aktivita – jednání, při kterém úkol vznikl
+        // Zdrojová aktivita
         public int? ActivityId { get; set; }
 
         [ValidateNever]
         public Activity? Activity { get; set; }
+
+        // Marketingová kampaň
+        public int? MarketingCampaignId { get; set; }
+
+        [ValidateNever]
+        public MarketingCampaign? MarketingCampaign { get; set; }
+
+        // Související akce
+        public int? EventId { get; set; }
+
+        [ValidateNever]
+        public Event? Event { get; set; }
 
         // Nadřazený úkol
         public int? ParentTaskId { get; set; }
@@ -33,7 +45,7 @@ namespace PartnerCRM.Models
         public ICollection<CrmTask> ChildTasks { get; set; }
             = new List<CrmTask>();
 
-        // Aktivity související s úkolem
+        // Související aktivity
         [ValidateNever]
         public ICollection<Activity> Activities { get; set; }
             = new List<Activity>();
@@ -50,10 +62,18 @@ namespace PartnerCRM.Models
         [StringLength(20)]
         public string Status { get; set; } = "Nový";
 
+        // Číselník stavů úkolů
+        public int? CrmTaskStatusId { get; set; }
+
+        [ValidateNever]
+        public CrmTaskStatus? CrmTaskStatus { get; set; }
+
         [StringLength(3000)]
         public string? Description { get; set; }
 
         public DateTime? CompletedAt { get; set; }
+
+        public bool IsActive { get; set; } = true;
 
         [ValidateNever]
         public Company? Company { get; set; }

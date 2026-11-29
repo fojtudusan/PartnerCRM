@@ -20,20 +20,31 @@ namespace PartnerCRM.Pages.Activities
         [BindProperty]
         public Activity Activity { get; set; } = new();
 
+        [BindProperty]
+        public int? ReturnContactId { get; set; }
+
+        [BindProperty]
+        public List<int> SelectedInternalPersonIds { get; set; } = new();
+
+        [BindProperty]
+        public List<int> SelectedContactParticipantIds { get; set; } = new();
+
         public SelectList CompaniesList { get; set; } = null!;
-        public SelectList ContactsList { get; set; } = null!;
         public SelectList ParentActivitiesList { get; set; } = null!;
         public SelectList MarketingCampaignsList { get; set; } = null!;
 
+        public List<InternalPerson> InternalPeople { get; set; } = new();
+        public List<Contact> PartnerContacts { get; set; } = new();
+
         public async Task OnGetAsync(
             int? companyId,
+            int? contactId,
             DateTime? activityDate,
             int? parentActivityId,
             int? taskId)
         {
             if (activityDate.HasValue)
                 Activity.ActivityDate = activityDate.Value;
-
 
             // Aktivita vytvořená z úkolu
             if (taskId.HasValue)
@@ -50,9 +61,10 @@ namespace PartnerCRM.Pages.Activities
                         int taskCompanyId = task.CompanyId.Value;
 
                         var companyExists = await _context.Companies
-                        .AnyAsync(c =>
-                            c.Id == taskCompanyId &&
-                            !c.IsMerged);
+                            .AnyAsync(c =>
+                                c.Id == taskCompanyId &&
+                                c.IsActive &&
+                                !c.IsMerged);
 
                         if (companyExists)
                         {
@@ -60,26 +72,26 @@ namespace PartnerCRM.Pages.Activities
 
                             if (task.ContactId.HasValue)
                             {
-                                int contactId = task.ContactId.Value;
+                                int taskContactId = task.ContactId.Value;
 
                                 var contactIsValid =
                                     await _context.ContactEmployments
                                         .AnyAsync(e =>
-                                            e.ContactId == contactId &&
+                                            e.ContactId == taskContactId &&
                                             e.CompanyId == taskCompanyId &&
                                             e.IsCurrent &&
                                             !e.Contact.IsMerged &&
                                             e.Contact.IsActive &&
+                                            e.Company.IsActive &&
                                             !e.Company.IsMerged);
 
                                 if (contactIsValid)
-                                    Activity.ContactId = contactId;
+                                    Activity.ContactId = taskContactId;
                             }
                         }
                     }
                 }
             }
-
             // Aktivita vytvořená z jiné aktivity
             else if (parentActivityId.HasValue)
             {
@@ -87,6 +99,7 @@ namespace PartnerCRM.Pages.Activities
                     .Include(a => a.Company)
                     .FirstOrDefaultAsync(a =>
                         a.Id == parentActivityId.Value &&
+                        a.Company.IsActive &&
                         !a.Company.IsMerged);
 
                 if (parent != null)
@@ -96,15 +109,43 @@ namespace PartnerCRM.Pages.Activities
                     Activity.ContactId = parent.ContactId;
                 }
             }
+            // Aktivita vytvořená z detailu kontaktu
+            else if (contactId.HasValue)
+            {
+                var employment = await _context.ContactEmployments
+                    .Where(e =>
+                        e.ContactId == contactId.Value &&
+                        e.IsCurrent &&
+                        !e.Contact.IsMerged &&
+                        e.Contact.IsActive &&
+                        e.Company.IsActive &&
+                        !e.Company.IsMerged &&
+                        (!companyId.HasValue ||
+                         e.CompanyId == companyId.Value))
+                    .OrderByDescending(e => e.DateFrom)
+                    .FirstOrDefaultAsync();
+
+                if (employment != null)
+                {
+                    Activity.ContactId = contactId.Value;
+                    Activity.CompanyId = employment.CompanyId;
+                    ReturnContactId = contactId.Value;
+                }
+            }
             else if (companyId.HasValue)
             {
                 var companyExists = await _context.Companies
                     .AnyAsync(c =>
                         c.Id == companyId.Value &&
+                        c.IsActive &&
                         !c.IsMerged);
 
                 if (companyExists)
+                {
                     Activity.CompanyId = companyId.Value;
+                    Activity.ContactId =
+                        await GetPrimaryContactIdAsync(companyId.Value);
+                }
             }
 
             await LoadListsAsync();
@@ -116,6 +157,7 @@ namespace PartnerCRM.Pages.Activities
             var companyExists = await _context.Companies
                 .AnyAsync(c =>
                     c.Id == Activity.CompanyId &&
+                    c.IsActive &&
                     !c.IsMerged);
 
             if (!companyExists)
@@ -174,7 +216,7 @@ namespace PartnerCRM.Pages.Activities
                 }
             }
 
-            // Kontrola kontaktní osoby
+            // Kontrola hlavního kontaktu
             if (Activity.ContactId.HasValue)
             {
                 var contactExists = await _context.ContactEmployments
@@ -184,6 +226,7 @@ namespace PartnerCRM.Pages.Activities
                         e.IsCurrent &&
                         !e.Contact.IsMerged &&
                         e.Contact.IsActive &&
+                        e.Company.IsActive &&
                         !e.Company.IsMerged);
 
                 if (!contactExists)
@@ -209,21 +252,102 @@ namespace PartnerCRM.Pages.Activities
                 }
             }
 
+            // Kontrola interních účastníků GEORGE
+            SelectedInternalPersonIds =
+                SelectedInternalPersonIds.Distinct().ToList();
+
+            if (SelectedInternalPersonIds.Any())
+            {
+                var validInternalIds = await _context.InternalPersons
+                    .Where(p =>
+                        p.IsActive &&
+                        SelectedInternalPersonIds.Contains(p.Id))
+                    .Select(p => p.Id)
+                    .ToListAsync();
+
+                if (validInternalIds.Count != SelectedInternalPersonIds.Count)
+                {
+                    ModelState.AddModelError(
+                        "",
+                        "Některá vybraná interní osoba již není aktivní.");
+                }
+            }
+
+            // Kontrola dalších účastníků partnerské firmy
+            SelectedContactParticipantIds =
+                SelectedContactParticipantIds.Distinct().ToList();
+
+            if (SelectedContactParticipantIds.Any())
+            {
+                var validContactIds = await _context.ContactEmployments
+                    .Where(e =>
+                        e.CompanyId == Activity.CompanyId &&
+                        e.IsCurrent &&
+                        !e.Contact.IsMerged &&
+                        e.Contact.IsActive &&
+                        e.Company.IsActive &&
+                        !e.Company.IsMerged &&
+                        SelectedContactParticipantIds.Contains(e.ContactId))
+                    .Select(e => e.ContactId)
+                    .Distinct()
+                    .ToListAsync();
+
+                if (validContactIds.Count != SelectedContactParticipantIds.Count)
+                {
+                    ModelState.AddModelError(
+                        "",
+                        "Některý vybraný účastník již není aktivním kontaktem této firmy.");
+                }
+            }
+
             if (!ModelState.IsValid)
             {
                 await LoadListsAsync();
                 return Page();
             }
 
+            // Uložení aktivity
             _context.Activities.Add(Activity);
             await _context.SaveChangesAsync();
 
-            // Návrat na detail úkolu, pokud aktivita vznikla z úkolu
+            // Uložení interních účastníků
+            foreach (var personId in SelectedInternalPersonIds)
+            {
+                _context.ActivityInternalPersons.Add(
+                    new ActivityInternalPerson
+                    {
+                        ActivityId = Activity.Id,
+                        InternalPersonId = personId
+                    });
+            }
+
+            // Uložení dalších účastníků partnerské firmy
+            foreach (var contactId in SelectedContactParticipantIds)
+            {
+                _context.ActivityContactParticipants.Add(
+                    new ActivityContactParticipant
+                    {
+                        ActivityId = Activity.Id,
+                        ContactId = contactId
+                    });
+            }
+
+            await _context.SaveChangesAsync();
+
+            // Návrat na detail úkolu
             if (Activity.TaskId.HasValue)
             {
                 return RedirectToPage(
                     "/Tasks/Details",
                     new { id = Activity.TaskId.Value });
+            }
+
+            // Návrat na detail kontaktu
+            if (ReturnContactId.HasValue)
+            {
+                return RedirectToPage(
+                    "/Contacts/Details",
+                    new { id = ReturnContactId.Value });
             }
 
             return RedirectToPage("./Index");
@@ -237,6 +361,7 @@ namespace PartnerCRM.Pages.Activities
                     e.IsCurrent &&
                     !e.Contact.IsMerged &&
                     e.Contact.IsActive &&
+                    e.Company.IsActive &&
                     !e.Company.IsMerged)
                 .Select(e => e.Contact)
                 .Distinct()
@@ -249,7 +374,13 @@ namespace PartnerCRM.Pages.Activities
                 })
                 .ToListAsync();
 
-            return new JsonResult(contacts);
+            var primaryContactId = await GetPrimaryContactIdAsync(companyId);
+
+            return new JsonResult(new
+            {
+                contacts,
+                primaryContactId
+            });
         }
 
         public async Task<JsonResult> OnGetParentActivityAsync(int id)
@@ -257,6 +388,7 @@ namespace PartnerCRM.Pages.Activities
             var parent = await _context.Activities
                 .FirstOrDefaultAsync(a =>
                     a.Id == id &&
+                    a.Company.IsActive &&
                     !a.Company.IsMerged);
 
             if (parent == null)
@@ -273,6 +405,7 @@ namespace PartnerCRM.Pages.Activities
                         e.IsCurrent &&
                         !e.Contact.IsMerged &&
                         e.Contact.IsActive &&
+                        e.Company.IsActive &&
                         !e.Company.IsMerged);
 
                 if (contactIsValid)
@@ -286,10 +419,25 @@ namespace PartnerCRM.Pages.Activities
             });
         }
 
+        private async Task<int?> GetPrimaryContactIdAsync(int companyId)
+        {
+            return await _context.ContactEmployments
+                .Where(e =>
+                    e.CompanyId == companyId &&
+                    e.IsCurrent &&
+                    e.IsPrimary &&
+                    !e.Contact.IsMerged &&
+                    e.Contact.IsActive &&
+                    e.Company.IsActive &&
+                    !e.Company.IsMerged)
+                .Select(e => (int?)e.ContactId)
+                .FirstOrDefaultAsync();
+        }
+
         private async Task LoadListsAsync()
         {
             var companies = await _context.Companies
-                .Where(c => !c.IsMerged)
+                .Where(c => c.IsActive && !c.IsMerged)
                 .OrderBy(c => c.Name)
                 .ToListAsync();
 
@@ -299,41 +447,14 @@ namespace PartnerCRM.Pages.Activities
                 "Name",
                 Activity.CompanyId);
 
-            var contacts = await _context.ContactEmployments
-                .Where(e =>
-                    e.IsCurrent &&
-                    !e.Contact.IsMerged &&
-                    e.Contact.IsActive &&
-                    !e.Company.IsMerged)
-                .Select(e => new
-                {
-                    Contact = e.Contact,
-                    Company = e.Company
-                })
-                .OrderBy(x => x.Contact.LastName)
-                .ThenBy(x => x.Contact.FirstName)
-                .ToListAsync();
-
-            ContactsList = new SelectList(
-                contacts.Select(x => new
-                {
-                    Id = x.Contact.Id,
-                    Name = x.Contact.FirstName + " " +
-                           x.Contact.LastName + " – " +
-                           x.Company.Name
-                })
-                .GroupBy(x => new { x.Id, x.Name })
-                .Select(g => g.First()),
-                "Id",
-                "Name",
-                Activity.ContactId);
-
-            // Všechny existující aktivity bez ohledu na úroveň hierarchie
             var activities = await _context.Activities
-                .Include(a => a.Company)
-                .Where(a => !a.Company.IsMerged)
-                .OrderByDescending(a => a.ActivityDate)
-                .ToListAsync();
+     .Include(a => a.Company)
+     .Where(a =>
+         a.IsActive &&
+         a.Company.IsActive &&
+         !a.Company.IsMerged)
+     .OrderByDescending(a => a.ActivityDate)
+     .ToListAsync();
 
             ParentActivitiesList = new SelectList(
                 activities.Select(a => new
@@ -345,7 +466,6 @@ namespace PartnerCRM.Pages.Activities
                 "Name",
                 Activity.ParentActivityId);
 
-            // Marketingové kampaně
             var campaigns = await _context.MarketingCampaigns
                 .OrderByDescending(c => c.CreatedAt)
                 .ToListAsync();
@@ -355,6 +475,34 @@ namespace PartnerCRM.Pages.Activities
                 "Id",
                 "Name",
                 Activity.MarketingCampaignId);
+
+            InternalPeople = await _context.InternalPersons
+                .Include(p => p.PositionLookup)
+                .Where(p => p.IsActive)
+                .OrderBy(p => p.LastName)
+                .ThenBy(p => p.FirstName)
+                .ToListAsync();
+
+            if (Activity.CompanyId > 0)
+            {
+                PartnerContacts = await _context.ContactEmployments
+                    .Where(e =>
+                        e.CompanyId == Activity.CompanyId &&
+                        e.IsCurrent &&
+                        !e.Contact.IsMerged &&
+                        e.Contact.IsActive &&
+                        e.Company.IsActive &&
+                        !e.Company.IsMerged)
+                    .Select(e => e.Contact)
+                    .Distinct()
+                    .OrderBy(c => c.LastName)
+                    .ThenBy(c => c.FirstName)
+                    .ToListAsync();
+            }
+            else
+            {
+                PartnerContacts = new List<Contact>();
+            }
         }
     }
 }

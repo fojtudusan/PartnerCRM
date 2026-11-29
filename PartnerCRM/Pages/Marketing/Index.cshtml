@@ -35,6 +35,22 @@
         </div>
     }
 
+    @if (Model.ActivityId.HasValue)
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-link-45deg"></i>
+            Nová marketingová akce bude automaticky přiřazena k aktivitě č. @Model.ActivityId.
+        </div>
+    }
+
+    @if (Model.TaskId.HasValue)
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-link-45deg"></i>
+            Nová marketingová akce bude automaticky přiřazena k úkolu č. @Model.TaskId.
+        </div>
+    }
+
     <!-- Založení nové marketingové akce -->
     <div class="card mb-4">
         <div class="card-header">
@@ -44,9 +60,12 @@
         <div class="card-body">
             <form method="post" asp-page-handler="Add">
 
+                <input type="hidden" name="activityId" value="@Model.ActivityId" />
+                <input type="hidden" name="taskId" value="@Model.TaskId" />
+
                 <div class="row g-3">
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label">Název akce</label>
                         <input type="text"
                                name="name"
@@ -56,7 +75,7 @@
                                required />
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label">E-mailová šablona</label>
 
                         <select name="emailTemplateId"
@@ -76,7 +95,24 @@
                         </small>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
+                        <label class="form-label">Stav kampaně</label>
+
+                        <select name="marketingCampaignStatusId"
+                                class="form-select"
+                                required>
+
+                            @foreach (var status in Model.CampaignStatuses)
+                            {
+                                <option value="@status.Id"
+                                        selected="@(status.Name == "V přípravě")">
+                                    @status.Name
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
                         <label class="form-label">Popis akce</label>
                         <input type="text"
                                name="description"
@@ -123,6 +159,10 @@
                         <tbody>
                             @foreach (var campaign in Model.Campaigns)
                             {
+                                var statusName =
+                                    campaign.MarketingCampaignStatus?.Name
+                                    ?? campaign.Status;
+
                                 <tr>
                                     <td>
                                         <a asp-page="/Marketing/Details"
@@ -148,16 +188,29 @@
                                     </td>
 
                                     <td>
-                                        @if (campaign.Status == "Příprava")
+                                        @if (statusName == "V přípravě" ||
+                                             statusName == "Příprava")
                                         {
                                             <span class="badge bg-secondary">
-                                                Příprava
+                                                @statusName
                                             </span>
                                         }
-                                        else if (campaign.Status == "Odesláno")
+                                        else if (statusName == "Odesláno")
                                         {
                                             <span class="badge bg-success">
-                                                Odesláno
+                                                @statusName
+                                            </span>
+                                        }
+                                        else if (statusName == "Uzavřená")
+                                        {
+                                            <span class="badge bg-dark">
+                                                @statusName
+                                            </span>
+                                        }
+                                        else if (statusName == "Ukončeno")
+                                        {
+                                            <span class="badge bg-danger">
+                                                @statusName
                                             </span>
                                         }
                                         else
@@ -171,22 +224,26 @@
                                     <td>
                                         @campaign.CreatedAt.ToString("dd.MM.yyyy")
                                     </td>
+
                                     <td class="text-end text-nowrap">
                                         <a asp-page="/Marketing/Details"
                                            asp-route-id="@campaign.Id"
                                            class="btn btn-sm btn-outline-primary">
-                                            <i class="bi bi-pencil"></i>
-                                            @(campaign.Status == "Příprava" ? "Upravit" : "Detail")
+                                            <i class="bi bi-eye"></i>
+                                            Detail
                                         </a>
 
-                                        @if (campaign.Status == "Příprava")
+                                        @if (statusName == "V přípravě" ||
+                                             statusName == "Příprava")
                                         {
                                             <form method="post"
                                                   asp-page-handler="Delete"
                                                   asp-route-id="@campaign.Id"
                                                   class="d-inline"
                                                   onsubmit="return confirm('Opravdu chcete smazat marketingovou akci včetně všech jejích příjemců?');">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger">
                                                     <i class="bi bi-trash"></i>
                                                     Smazat
                                                 </button>

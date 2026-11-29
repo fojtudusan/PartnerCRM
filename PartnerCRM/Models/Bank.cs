@@ -14,5 +14,8 @@ namespace PartnerCRM.Models
         [Required]
         [StringLength(4)]
         public string BankCode { get; set; } = string.Empty;
+
+        // Aktivní / neaktivní banka
+        public bool IsActive { get; set; } = true;
     }
 }

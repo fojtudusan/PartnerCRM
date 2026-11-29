@@ -33,6 +33,7 @@ namespace PartnerCRM.Pages.Tasks
                     .ThenInclude(t => t.Company)
                 .Include(t => t.Activities)
                     .ThenInclude(a => a.Company)
+                .Include(t => t.MarketingCampaign)
                 .FirstOrDefaultAsync(t => t.Id == id);
 
             if (task == null)

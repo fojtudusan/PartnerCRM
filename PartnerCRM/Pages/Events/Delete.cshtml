@@ -1,0 +1,99 @@
+﻿
+@page "{id:int}"
+@model PartnerCRM.Pages.Events.DeleteModel
+
+@{
+    ViewData["Title"] = "Deaktivovat akci";
+}
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="mb-1">
+                <i class="bi bi-calendar-x me-2"></i>
+                Deaktivovat akci
+            </h2>
+            <p class="text-muted mb-0">
+                Potvrzení deaktivace evidované akce
+            </p>
+        </div>
+
+        <a asp-page="./Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Zpět na přehled
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0">
+            <i class="bi bi-exclamation-triangle me-2 text-warning"></i>
+            Potvrzení deaktivace
+        </h5>
+    </div>
+
+    <div class="card-body p-4">
+
+        <div class="alert alert-warning">
+            <i class="bi bi-info-circle me-2"></i>
+            Opravdu chcete deaktivovat tuto akci?
+            Akce nebude zobrazována v běžném přehledu, ale její údaje
+            a související záznamy zůstanou zachovány.
+        </div>
+
+        <dl class="row mb-4">
+
+            <dt class="col-md-3">Název akce</dt>
+            <dd class="col-md-9">
+                <strong>@Model.Event.Name</strong>
+            </dd>
+
+            <dt class="col-md-3">Typ akce</dt>
+            <dd class="col-md-9">
+                @(Model.Event.EventTypeLookup?.Name ?? "Neuvedeno")
+            </dd>
+
+            <dt class="col-md-3">Termín</dt>
+            <dd class="col-md-9">
+                @Model.Event.StartDate.ToString("dd.MM.yyyy HH:mm")
+                –
+                @Model.Event.EndDate.ToString("dd.MM.yyyy HH:mm")
+            </dd>
+
+            <dt class="col-md-3">Místo</dt>
+            <dd class="col-md-9">
+                @(Model.Event.Location ?? "Neuvedeno")
+            </dd>
+
+            <dt class="col-md-3">Vedoucí akce</dt>
+            <dd class="col-md-9">
+                @Model.Event.Leader?.FirstName
+                @Model.Event.Leader?.LastName
+            </dd>
+
+            <dt class="col-md-3">Stav akce</dt>
+            <dd class="col-md-9">
+                @Model.Event.Status
+            </dd>
+
+        </dl>
+
+        <form method="post">
+            <div class="d-flex justify-content-end gap-2">
+
+                <a asp-page="./Index"
+                   class="btn btn-outline-secondary">
+                    Zrušit
+                </a>
+
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-x-circle me-1"></i>
+                    Deaktivovat akci
+                </button>
+
+            </div>
+        </form>
+
+    </div>
+</div>

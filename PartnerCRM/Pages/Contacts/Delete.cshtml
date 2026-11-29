@@ -3,11 +3,11 @@
 @model PartnerCRM.Pages.Contacts.DeleteModel
 
 @{
-    ViewData["Title"] = "Zneplatnění kontaktu";
+    ViewData["Title"] = "Deaktivace kontaktu";
 }
 
 <div class="mb-4">
-    <h2 class="mb-1">Zneplatnění kontaktu</h2>
+    <h2 class="mb-1">Deaktivace kontaktu</h2>
     <p class="text-muted mb-0">
         Kontakt bude označen jako neaktivní. Jeho historie zůstane zachována.
     </p>
@@ -82,12 +82,13 @@
 
         <div class="alert alert-warning">
             <i class="bi bi-exclamation-triangle"></i>
-            <strong>Opravdu chcete zneplatnit tento kontakt?</strong>
+            <strong>Opravdu chcete deaktivovat tento kontakt?</strong>
 
             <p class="mb-0 mt-2">
                 Kontakt nebude odstraněn z databáze. Zachováme jeho
                 osobní údaje, fotografii, poznámky, působení ve firmách,
-                aktivity i úkoly. Kontakt bude pouze označen jako neaktivní.
+                aktivity i úkoly. Kontakt bude pouze označen jako neaktivní
+                a jeho aktuální působení ve firmách bude ukončeno.
             </p>
         </div>
 
@@ -102,8 +103,8 @@
 
                 <button type="submit"
                         class="btn btn-warning">
-                    <i class="bi bi-person-x"></i>
-                    Zneplatnit kontakt
+                    <i class="bi bi-pause-circle"></i>
+                    Deaktivovat kontakt
                 </button>
 
             </div>

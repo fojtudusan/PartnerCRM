@@ -24,6 +24,9 @@ namespace PartnerCRM.Pages.Tasks
             = new();
 
         [BindProperty(SupportsGet = true)]
+        public string? SearchTerm { get; set; }
+
+        [BindProperty(SupportsGet = true)]
         public string? StatusFilter { get; set; }
 
         [BindProperty(SupportsGet = true)]
@@ -43,10 +46,28 @@ namespace PartnerCRM.Pages.Tasks
             await LoadCompaniesAsync();
 
             var query = _context.Tasks
+                .Where(t => t.IsActive)
                 .Include(t => t.Company)
                 .Include(t => t.Contact)
                 .Include(t => t.ChildTasks)
                 .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(SearchTerm))
+            {
+                var search = SearchTerm.Trim();
+
+                query = query.Where(t =>
+                    t.Title.Contains(search) ||
+                    (t.Description != null &&
+                     t.Description.Contains(search)) ||
+                    (t.Company != null &&
+                     t.Company.Name.Contains(search)) ||
+                    (t.Contact != null &&
+                     (
+                         t.Contact.FirstName.Contains(search) ||
+                         t.Contact.LastName.Contains(search)
+                     )));
+            }
 
             if (!string.IsNullOrWhiteSpace(StatusFilter))
             {
@@ -60,7 +81,8 @@ namespace PartnerCRM.Pages.Tasks
 
             if (CompanyFilter.HasValue)
             {
-                query = query.Where(t => t.CompanyId == CompanyFilter.Value);
+                query = query.Where(t =>
+                    t.CompanyId == CompanyFilter.Value);
             }
 
             if (DueDateFrom.HasValue)
@@ -79,6 +101,31 @@ namespace PartnerCRM.Pages.Tasks
                 .OrderBy(t => t.Status == "Splněno")
                 .ThenBy(t => t.DueDate)
                 .ToListAsync();
+        }
+
+        public async Task<IActionResult> OnPostDeactivateAsync(int id)
+        {
+            var task = await _context.Tasks
+                .FirstOrDefaultAsync(t => t.Id == id);
+
+            if (task == null)
+                return NotFound();
+
+            task.IsActive = false;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Úkol byl deaktivován.";
+
+            return RedirectToPage(new
+            {
+                SearchTerm,
+                StatusFilter,
+                PriorityFilter,
+                CompanyFilter,
+                DueDateFrom,
+                DueDateTo
+            });
         }
 
         private async Task LoadCompaniesAsync()

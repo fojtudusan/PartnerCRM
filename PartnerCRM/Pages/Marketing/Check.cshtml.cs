@@ -58,9 +58,12 @@ namespace PartnerCRM.Pages.Marketing
                 return Page();
             }
 
-            if (campaign.Status != "Příprava")
+            if (campaign.Status != "Příprava" &&
+    campaign.Status != "V přípravě")
             {
-                Errors.Add("Kontrolu lze provést pouze u kampaně ve stavu Příprava.");
+                Errors.Add(
+                    "Kontrolu lze provést pouze u kampaně ve stavu V přípravě.");
+
                 return Page();
             }
 

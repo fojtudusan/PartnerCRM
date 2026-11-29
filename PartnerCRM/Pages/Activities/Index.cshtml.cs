@@ -36,6 +36,11 @@ namespace PartnerCRM.Pages.Activities
 
         public async Task OnGetAsync()
         {
+            await LoadActivitiesAsync();
+        }
+
+        private async Task LoadActivitiesAsync()
+        {
             CompaniesList = new SelectList(
                 await _context.Companies
                     .Where(c => !c.IsMerged)
@@ -46,6 +51,7 @@ namespace PartnerCRM.Pages.Activities
                 CompanyId);
 
             var query = _context.Activities
+                .Where(a => a.IsActive)
                 .Include(a => a.Company)
                 .Include(a => a.Contact)
                 .Include(a => a.ParentActivity)
@@ -80,6 +86,34 @@ namespace PartnerCRM.Pages.Activities
             Activities = await query
                 .OrderByDescending(a => a.ActivityDate)
                 .ToListAsync();
+        }
+
+        public async Task<IActionResult> OnPostDeactivateAsync(int id)
+        {
+            var activity = await _context.Activities
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (activity == null)
+            {
+                return NotFound();
+            }
+
+            if (activity.IsActive)
+            {
+                activity.IsActive = false;
+
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] = "Aktivita byla deaktivována.";
+            }
+
+            return RedirectToPage("./Index", new
+            {
+                CompanyId,
+                ActivityType,
+                DateFrom,
+                DateTo
+            });
         }
     }
 }

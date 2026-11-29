@@ -164,6 +164,53 @@
     </div>
 </div>
 
+@* Marketingová akce *@
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>Marketingová akce</strong>
+    </div>
+
+    <div class="card-body">
+        @if (task.MarketingCampaign != null)
+        {
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <a asp-page="/Marketing/Details"
+                       asp-route-id="@task.MarketingCampaign.Id"
+                       class="fw-semibold text-decoration-none">
+                        @task.MarketingCampaign.Name
+                    </a>
+
+                    <div class="mt-1">
+                        <span class="badge bg-secondary">
+                            @task.MarketingCampaign.Status
+                        </span>
+                    </div>
+                </div>
+
+                <a asp-page="/Marketing/Details"
+                   asp-route-id="@task.MarketingCampaign.Id"
+                   class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-eye"></i> Zobrazit marketingovou akci
+                </a>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">
+                K tomuto úkolu zatím není přiřazena žádná marketingová akce.
+            </p>
+
+            <a asp-page="/Marketing/Index"
+               asp-route-taskId="@task.Id"
+               class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-plus-circle"></i>
+                Nová marketingová akce
+            </a>
+        }
+    </div>
+</div>
+
 @* Hierarchie úkolů *@
 <div class="card mb-4">
     <div class="card-header">

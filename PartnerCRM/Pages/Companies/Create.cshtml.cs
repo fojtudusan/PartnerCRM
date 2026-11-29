@@ -1,5 +1,6 @@
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -12,18 +13,35 @@ namespace PartnerCRM.Pages.Companies
     public class CreateModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _environment;
         private static readonly HttpClient _aresHttpClient = new HttpClient();
-        public CreateModel(ApplicationDbContext context)
+
+        private const long MaxNdaFileSize = 10 * 1024 * 1024;
+
+        private static readonly HashSet<string> AllowedNdaExtensions =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ".pdf",
+                ".doc",
+                ".docx"
+            };
+
+        public CreateModel(
+            ApplicationDbContext context,
+            IWebHostEnvironment environment)
         {
             _context = context;
+            _environment = environment;
         }
 
         [BindProperty]
         public Company Company { get; set; } = new();
 
         [BindProperty]
-        public List<int> SelectedCompanyTypeIds { get; set; }
-            = new();
+        public IFormFile? NdaFile { get; set; }
+
+        [BindProperty]
+        public List<int> SelectedCompanyTypeIds { get; set; } = new();
 
         [BindProperty]
         public bool ConfirmNameDuplicate { get; set; }
@@ -32,8 +50,7 @@ namespace PartnerCRM.Pages.Companies
 
         public CompanyMatch? IcoMatch { get; set; }
 
-        public List<CompanyMatch> NameMatches { get; set; }
-            = new();
+        public List<CompanyMatch> NameMatches { get; set; } = new();
 
         public class CompanyMatch
         {
@@ -45,10 +62,18 @@ namespace PartnerCRM.Pages.Companies
         public SelectList Countries { get; set; } = null!;
         public SelectList Cities { get; set; } = null!;
         public SelectList Banks { get; set; } = null!;
+        public string BanksJson { get; set; } = "[]";
         public SelectList ParentCompanies { get; set; } = null!;
+        public SelectList CompanySources { get; set; } = null!;
 
-        public List<CompanyType> CompanyTypes { get; set; }
-            = new();
+        // Nové číselníky
+        public SelectList CompanyCategories { get; set; } = null!;
+        public SelectList CompanyStatuses { get; set; } = null!;
+        public SelectList CompanyIndustries { get; set; } = null!;
+        public SelectList CompanyDetailedFocuses { get; set; } = null!;
+        public SelectList CompanyOperationTypes { get; set; } = null!;
+
+        public List<CompanyType> CompanyTypes { get; set; } = new();
 
         public async Task OnGetAsync()
         {
@@ -63,6 +88,7 @@ namespace PartnerCRM.Pages.Companies
 
             await LoadListsAsync();
         }
+
         public async Task<JsonResult> OnGetAresAsync(string? ico)
         {
             var normalizedIco = new string(
@@ -173,6 +199,7 @@ namespace PartnerCRM.Pages.Companies
                 });
             }
         }
+
         public async Task<JsonResult> OnGetSearchCitiesAsync(
             string? term,
             int? countryId)
@@ -369,9 +396,9 @@ namespace PartnerCRM.Pages.Companies
             if (Company.ParentCompanyId.HasValue)
             {
                 var parentExists = await _context.Companies
-                .AnyAsync(c =>
-                    c.Id == Company.ParentCompanyId.Value &&
-                    !c.IsMerged);
+                    .AnyAsync(c =>
+                        c.Id == Company.ParentCompanyId.Value &&
+                        !c.IsMerged);
 
                 if (!parentExists)
                 {
@@ -394,10 +421,126 @@ namespace PartnerCRM.Pages.Companies
                     "Některý z vybraných typů firmy neexistuje.");
             }
 
+            // Kontrola vybraného zdroje firmy
+            if (Company.CompanySourceId.HasValue)
+            {
+                var sourceExists = await _context.CompanySources
+                    .AnyAsync(s =>
+                        s.Id == Company.CompanySourceId.Value &&
+                        s.IsActive);
+
+                if (!sourceExists)
+                {
+                    ModelState.AddModelError(
+                        "Company.CompanySourceId",
+                        "Vybraný zdroj neexistuje nebo již není aktivní.");
+                }
+            }
+
+            // Kontrola nových číselníků
+
+            if (Company.CompanyCategoryId.HasValue)
+            {
+                var exists = await _context.CompanyCategories
+                    .AnyAsync(x =>
+                        x.Id == Company.CompanyCategoryId.Value &&
+                        x.IsActive);
+
+                if (!exists)
+                {
+                    ModelState.AddModelError(
+                        "Company.CompanyCategoryId",
+                        "Vybraná kategorie neexistuje nebo není aktivní.");
+                }
+            }
+
+            if (Company.CompanyStatusId.HasValue)
+            {
+                var exists = await _context.CompanyStatuses
+                    .AnyAsync(x =>
+                        x.Id == Company.CompanyStatusId.Value &&
+                        x.IsActive);
+
+                if (!exists)
+                {
+                    ModelState.AddModelError(
+                        "Company.CompanyStatusId",
+                        "Vybraný stav neexistuje nebo není aktivní.");
+                }
+            }
+
+            if (Company.CompanyIndustryId.HasValue)
+            {
+                var exists = await _context.CompanyIndustries
+                    .AnyAsync(x =>
+                        x.Id == Company.CompanyIndustryId.Value &&
+                        x.IsActive);
+
+                if (!exists)
+                {
+                    ModelState.AddModelError(
+                        "Company.CompanyIndustryId",
+                        "Vybraný obor neexistuje nebo není aktivní.");
+                }
+            }
+
+            if (Company.CompanyDetailedFocusId.HasValue)
+            {
+                var exists = await _context.CompanyDetailedFocuses
+                    .AnyAsync(x =>
+                        x.Id == Company.CompanyDetailedFocusId.Value &&
+                        x.IsActive);
+
+                if (!exists)
+                {
+                    ModelState.AddModelError(
+                        "Company.CompanyDetailedFocusId",
+                        "Vybrané detailní zaměření neexistuje nebo není aktivní.");
+                }
+            }
+
+            if (Company.CompanyOperationTypeId.HasValue)
+            {
+                var exists = await _context.CompanyOperationTypes
+                    .AnyAsync(x =>
+                        x.Id == Company.CompanyOperationTypeId.Value &&
+                        x.IsActive);
+
+                if (!exists)
+                {
+                    ModelState.AddModelError(
+                        "Company.CompanyOperationTypeId",
+                        "Vybraný typ provozu neexistuje nebo není aktivní.");
+                }
+            }
+
+            // Kontrola nahrávaného NDA dokumentu
+            if (NdaFile != null && NdaFile.Length > 0)
+            {
+                var extension = Path.GetExtension(NdaFile.FileName);
+
+                if (!AllowedNdaExtensions.Contains(extension))
+                {
+                    ModelState.AddModelError(
+                        nameof(NdaFile),
+                        "NDA dokument musí být ve formátu PDF, DOC nebo DOCX.");
+                }
+
+                if (NdaFile.Length > MaxNdaFileSize)
+                {
+                    ModelState.AddModelError(
+                        nameof(NdaFile),
+                        "Maximální velikost NDA dokumentu je 10 MB.");
+                }
+            }
+
+            // Původní webový odkaz se při vytvoření nové firmy nepoužívá.
+            Company.NdaDocumentUrl = null;
+
             // Při chybě nebo nepotvrzené duplicitě
             // se firma neuloží
             if (!ModelState.IsValid ||
-            (NameDuplicateWarning && !ConfirmNameDuplicate))
+                (NameDuplicateWarning && !ConfirmNameDuplicate))
             {
                 if (NameDuplicateWarning)
                 {
@@ -412,9 +555,59 @@ namespace PartnerCRM.Pages.Companies
 
             Company.CompanyTypes = selectedTypes;
 
+            string? savedNdaFilePath = null;
+
+            // Uložení NDA mimo veřejnou složku wwwroot
+            if (NdaFile != null && NdaFile.Length > 0)
+            {
+                var extension = Path.GetExtension(NdaFile.FileName)
+                    .ToLowerInvariant();
+
+                var ndaDirectory = Path.Combine(
+                    _environment.ContentRootPath,
+                    "App_Data",
+                    "NdaDocuments");
+
+                Directory.CreateDirectory(ndaDirectory);
+
+                var storedFileName =
+                    $"{Guid.NewGuid():N}{extension}";
+
+                var physicalPath = Path.Combine(
+                    ndaDirectory,
+                    storedFileName);
+
+                await using (var fileStream = new FileStream(
+                    physicalPath,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None))
+                {
+                    await NdaFile.CopyToAsync(fileStream);
+                }
+
+                // V databázi ukládáme pouze náhodný název souboru.
+                Company.NdaDocumentPath = storedFileName;
+                savedNdaFilePath = physicalPath;
+            }
+
             _context.Companies.Add(Company);
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                // Pokud se firma neuloží, odstraníme i právě nahraný soubor.
+                if (savedNdaFilePath != null &&
+                    System.IO.File.Exists(savedNdaFilePath))
+                {
+                    System.IO.File.Delete(savedNdaFilePath);
+                }
+
+                throw;
+            }
 
             return RedirectToPage("./Index");
         }
@@ -432,6 +625,7 @@ namespace PartnerCRM.Pages.Companies
                 "Id",
                 "Name",
                 Company.CountryId);
+
 
             // Města podle vybraného státu
             var citiesQuery = _context.Cities.AsQueryable();
@@ -457,8 +651,9 @@ namespace PartnerCRM.Pages.Companies
                 "Name",
                 Company.CityId);
 
-            // Banky
+            // Banky a jejich kódy
             var banks = await _context.Banks
+                .Where(b => b.IsActive)
                 .OrderBy(b => b.Name)
                 .ToListAsync();
 
@@ -468,6 +663,14 @@ namespace PartnerCRM.Pages.Companies
                 "Name",
                 Company.BankId);
 
+            BanksJson = JsonSerializer.Serialize(
+                banks.Select(b => new
+                {
+                    id = b.Id,
+                    code = b.BankCode,
+                    name = b.Name
+                }));
+
             // Typy firem
             CompanyTypes = await _context.CompanyTypes
                 .OrderBy(t => t.Name)
@@ -475,15 +678,100 @@ namespace PartnerCRM.Pages.Companies
 
             // Nadřazené firmy
             var parentCompanies = await _context.Companies
-            .Where(c => !c.IsMerged)
-            .OrderBy(c => c.Name)
-            .ToListAsync();
+                .Where(c => !c.IsMerged)
+                .OrderBy(c => c.Name)
+                .ToListAsync();
 
             ParentCompanies = new SelectList(
                 parentCompanies,
                 "Id",
                 "Name",
                 Company.ParentCompanyId);
+
+            // Aktivní zdroje firem
+            var companySources = await _context.CompanySources
+                .Where(s => s.IsActive)
+                .OrderBy(s => s.Name)
+                .ToListAsync();
+
+            CompanySources = new SelectList(
+                companySources,
+                "Id",
+                "Name",
+                Company.CompanySourceId);
+
+            // Kategorie firmy
+            var categories = await _context.CompanyCategories
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyCategories = new SelectList(
+                categories,
+                "Id",
+                "Name",
+                Company.CompanyCategoryId);
+
+            // Stav firmy
+            var statuses = await _context.CompanyStatuses
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyStatuses = new SelectList(
+                statuses,
+                "Id",
+                "Name",
+                Company.CompanyStatusId);
+
+
+            // Obor firmy
+            var industries = await _context.CompanyIndustries
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyIndustries = new SelectList(
+                industries,
+                "Id",
+                "Name",
+                Company.CompanyIndustryId);
+
+            // Detailní zaměření – samostatný nezávislý číselník
+            var detailedFocuses = await _context.CompanyDetailedFocuses
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyDetailedFocuses = new SelectList(
+                detailedFocuses,
+                "Id",
+                "Name",
+                Company.CompanyDetailedFocusId);
+
+            // Typ provozu
+            var operationTypes = await _context.CompanyOperationTypes
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyOperationTypes = new SelectList(
+                operationTypes,
+                "Id",
+                "Name",
+                Company.CompanyOperationTypeId);
+
+            System.Diagnostics.Debug.WriteLine("===== KONTROLA DATABÁZE =====");
+
+            System.Diagnostics.Debug.WriteLine(
+                $"Detailní zaměření – celkem: {await _context.CompanyDetailedFocuses.CountAsync()}, " +
+                $"aktivní: {await _context.CompanyDetailedFocuses.CountAsync(x => x.IsActive)}");
+
+            System.Diagnostics.Debug.WriteLine(
+                $"Typy provozu – celkem: {await _context.CompanyOperationTypes.CountAsync()}, " +
+                $"aktivní: {await _context.CompanyOperationTypes.CountAsync(x => x.IsActive)}");
+
+            System.Diagnostics.Debug.WriteLine("============================");
         }
     }
 }

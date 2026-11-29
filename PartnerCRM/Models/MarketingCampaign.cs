@@ -22,6 +22,10 @@ namespace PartnerCRM.Models
         // Stav marketingové akce
         [StringLength(30)]
         public string Status { get; set; } = "Příprava";
+        // Vazba na číselník stavů marketingových kampaní
+        public int? MarketingCampaignStatusId { get; set; }
+
+        public MarketingCampaignStatus? MarketingCampaignStatus { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 

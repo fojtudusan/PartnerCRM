@@ -12,7 +12,7 @@
     </p>
 </div>
 
-<form method="post">
+<form method="post" enctype="multipart/form-data">
 
     <div asp-validation-summary="ModelOnly"
          class="text-danger mb-3"></div>
@@ -65,10 +65,8 @@
         </div>
 
         <input type="hidden"
-               asp-for="ConfirmNameDuplicate"
-                />
+               asp-for="ConfirmNameDuplicate" />
     }
-
 
     <!-- ZÁKLADNÍ ÚDAJE -->
     <div class="card border-0 shadow-sm mb-4">
@@ -152,6 +150,76 @@
                           class="text-danger"></span>
                 </div>
 
+                <!-- ZDROJ FIRMY -->
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanySourceId"
+                           class="form-label">
+                        Zdroj firmy
+                    </label>
+
+                    <select asp-for="Company.CompanySourceId"
+                            asp-items="Model.CompanySources"
+                            class="form-select">
+                        <option value="">-- Neurčeno --</option>
+                    </select>
+
+                    <div class="form-text">
+                        Odkud jsme firmu získali.
+                    </div>
+
+                    <span asp-validation-for="Company.CompanySourceId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyCategoryId" class="form-label">Kategorie firmy</label>
+                    <select asp-for="Company.CompanyCategoryId"
+                            asp-items="Model.CompanyCategories"
+                            class="form-select">
+                        <option value="">-- Vyberte kategorii --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyCategoryId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyStatusId" class="form-label">Stav firmy</label>
+                    <select asp-for="Company.CompanyStatusId"
+                            asp-items="Model.CompanyStatuses"
+                            class="form-select">
+                        <option value="">-- Vyberte stav --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyStatusId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyIndustryId" class="form-label">Obor firmy</label>
+                    <select asp-for="Company.CompanyIndustryId"
+                            asp-items="Model.CompanyIndustries"
+                            class="form-select">
+                        <option value="">-- Vyberte obor --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyIndustryId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyDetailedFocusId" class="form-label">Detailní zaměření firmy</label>
+                    <select asp-for="Company.CompanyDetailedFocusId"
+                            asp-items="Model.CompanyDetailedFocuses"
+                            class="form-select">
+                        <option value="">-- Vyberte detailní zaměření --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyDetailedFocusId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Company.CompanyOperationTypeId" class="form-label">Typ provozu</label>
+                    <select asp-for="Company.CompanyOperationTypeId"
+                            asp-items="Model.CompanyOperationTypes"
+                            class="form-select">
+                        <option value="">-- Vyberte typ provozu --</option>
+                    </select>
+                    <span asp-validation-for="Company.CompanyOperationTypeId" class="text-danger"></span>
+                </div>
 
                 <div class="col-md-6 mb-3">
                     <label asp-for="Company.ICO"
@@ -188,10 +256,7 @@
             </div>
         </div>
     </div>
-
-    
-
-    <!-- KONTAKTNÍ ÚDAJE -->
+        <!-- KONTAKTNÍ ÚDAJE -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3">
             <h5 class="mb-0">
@@ -209,13 +274,6 @@
                     <input asp-for="Company.Phone"
                            class="form-control"
                            placeholder="+420 ..." />
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Company.Fax"
-                           class="form-label">Hlavní fax</label>
-                    <input asp-for="Company.Fax"
-                           class="form-control" />
                 </div>
 
                 <div class="col-md-6 mb-3">
@@ -239,6 +297,7 @@
             </div>
         </div>
     </div>
+
     <!-- ADRESA -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3">
@@ -271,18 +330,6 @@
                            placeholder="123/5" />
                 </div>
 
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Company.CountryId"
-                           class="form-label">Stát</label>
-                    <select asp-for="Company.CountryId"
-                            asp-items="Model.Countries"
-                            class="form-select">
-                        <option value="">-- Vyberte stát --</option>
-                    </select>
-                </div>
-
-                
-                
                 <div class="col-md-6 mb-3">
                     <label class="form-label">PSČ</label>
 
@@ -319,44 +366,77 @@
                     </div>
                 </div>
 
-
-
-            </div>
-        </div>
-    </div>
-    <!-- BANKOVNÍ SPOJENÍ -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-white py-3">
-            <h5 class="mb-0">
-                <i class="bi bi-bank me-2"></i>
-                Bankovní spojení
-            </h5>
-        </div>
-
-        <div class="card-body p-4">
-            <div class="row">
-
                 <div class="col-md-6 mb-3">
-                    <label asp-for="Company.AccountNumber"
-                           class="form-label">Číslo účtu</label>
-                    <input asp-for="Company.AccountNumber"
-                           class="form-control"
-                           placeholder="Např. 123456789/0800" />
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Company.BankId"
-                           class="form-label">Banka</label>
-                    <select asp-for="Company.BankId"
-                            asp-items="Model.Banks"
+                    <label asp-for="Company.CountryId"
+                           class="form-label">Stát</label>
+                    <select asp-for="Company.CountryId"
+                            asp-items="Model.Countries"
                             class="form-select">
-                        <option value="">-- Vyberte banku --</option>
+                        <option value="">-- Vyberte stát --</option>
                     </select>
                 </div>
 
             </div>
         </div>
     </div>
+
+    <!-- BANKOVNÍ SPOJENÍ -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0">
+            <i class="bi bi-bank me-2"></i>
+            Bankovní spojení
+        </h5>
+    </div>
+
+    <div class="card-body p-4">
+        <div class="row">
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="Company.AccountNumber"
+                       class="form-label">Číslo účtu</label>
+                <input asp-for="Company.AccountNumber"
+                       class="form-control"
+                       placeholder="Např. 123456789" />
+            </div>
+
+            <div class="col-md-3 mb-3">
+    <label class="form-label">Kód banky</label>
+    <input type="text"
+           id="bankCode"
+           class="form-control"
+           list="bankCodes"
+           maxlength="4"
+           pattern="[0-9]{4}"
+           placeholder="Zadejte nebo vyberte" />
+
+    <datalist id="bankCodes"></datalist>
+
+    <div class="form-text">
+        Vyberte kód z nabídky nebo jej zadejte.
+    </div>
+
+    <div id="bankCodeError"
+         class="text-danger small"
+         style="display:none;">
+        Vyberte platný kód banky z číselníku.
+    </div>
+</div>
+
+            <div class="col-md-3 mb-3">
+                <label asp-for="Company.BankId"
+                       class="form-label">Banka</label>
+                <select asp-for="Company.BankId"
+                        asp-items="Model.Banks"
+                        class="form-select"
+                        id="bankSelect">
+                    <option value="">-- Vyberte banku --</option>
+                </select>
+            </div>
+
+        </div>
+    </div>
+</div>
 
     <!-- NDA -->
     <div class="card border-0 shadow-sm mb-4">
@@ -383,14 +463,19 @@
                 </div>
 
                 <div class="col-12 mb-3">
-                    <label asp-for="Company.NdaDocumentUrl"
+                    <label asp-for="NdaFile"
                            class="form-label">
-                        Odkaz na dokument
+                        Dokument NDA
                     </label>
-                    <input asp-for="Company.NdaDocumentUrl"
+                    <input asp-for="NdaFile"
+                           type="file"
                            class="form-control"
-                           placeholder="https://..." />
-                    <span asp-validation-for="Company.NdaDocumentUrl"
+                           accept=".pdf,.doc,.docx" />
+                    <div class="form-text">
+                        Nahrajte podepsanou dohodu ve formátu PDF, DOC nebo DOCX.
+                        Maximální velikost souboru je 10 MB.
+                    </div>
+                    <span asp-validation-for="NdaFile"
                           class="text-danger"></span>
                 </div>
 
@@ -461,10 +546,93 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 
-    
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+         // ========================================
+// VÝBĚR BANKY PODLE KÓDU A NAOPAK
+// ========================================
 
+const bankSelect = document.getElementById("bankSelect");
+const bankCodeInput = document.getElementById("bankCode");
+const bankCodeList = document.getElementById("bankCodes");
+const bankCodeError = document.getElementById("bankCodeError");
+
+const banks = @Html.Raw(Model.BanksJson);
+
+// Naplnění nabídky kódů bank
+banks.forEach(function (bank) {
+    const option = document.createElement("option");
+    option.value = bank.code;
+    option.label = bank.name;
+    bankCodeList.appendChild(option);
+});
+
+// Výběr banky doplní její kód
+function updateBankCode() {
+
+    const selectedBankId = parseInt(bankSelect.value);
+
+    const selectedBank = banks.find(
+        bank => bank.id === selectedBankId
+    );
+
+    bankCodeInput.value = selectedBank
+        ? selectedBank.code
+        : "";
+
+    bankCodeError.style.display = "none";
+}
+
+// Zadání kódu vybere odpovídající banku
+function updateBankFromCode() {
+
+    const enteredCode = bankCodeInput.value.trim();
+
+    const selectedBank = banks.find(
+        bank => bank.code === enteredCode
+    );
+
+    if (selectedBank) {
+        bankSelect.value = selectedBank.id;
+        bankCodeError.style.display = "none";
+    } else {
+        bankSelect.value = "";
+        bankCodeError.style.display =
+            enteredCode.length > 0 ? "block" : "none";
+    }
+}
+
+bankSelect.addEventListener("change", updateBankCode);
+
+bankCodeInput.addEventListener("input", updateBankFromCode);
+bankCodeInput.addEventListener("change", updateBankFromCode);
+
+// Kontrola při odeslání formuláře
+document.querySelector("form").addEventListener("submit", function (event) {
+
+    const enteredCode = bankCodeInput.value.trim();
+
+    if (enteredCode.length === 0) {
+        bankSelect.value = "";
+        return;
+    }
+
+    const selectedBank = banks.find(
+        bank => bank.code === enteredCode
+    );
+
+    if (!selectedBank) {
+        event.preventDefault();
+        bankCodeError.style.display = "block";
+        bankCodeInput.focus();
+        return;
+    }
+
+    bankSelect.value = selectedBank.id;
+});
+
+// Inicializace
+updateBankCode();
             const postalInput = document.getElementById("postalCodeSearch");
             const cityInput = document.getElementById("cityNameSearch");
             const cityIdInput = document.getElementById("Company_CityId");
@@ -473,230 +641,228 @@
             const postalResults = document.getElementById("postalCodeResults");
             const cityResults = document.getElementById("cityNameResults");
 
-                   const searchUrl = '@Url.Page("./Create", "SearchCities")';
-        const companySearchUrl = '@Url.Page("./Create", "SearchCompanies")';
+            const searchUrl = '@Url.Page("./Create", "SearchCities")';
+            const companySearchUrl = '@Url.Page("./Create", "SearchCompanies")';
 
+            let timers = {};
+            let companyTimers = {};
+            let companyRequests = {};
 
-        let timers = {};
-        let companyTimers = {};
-        let companyRequests = {};
+            // ========================================
+            // PRŮBĚŽNÁ KONTROLA DUPLICIT FIREM
+            // ========================================
 
-        
-        // ========================================
-        // PRŮBĚŽNÁ KONTROLA DUPLICIT FIREM
-        // ========================================
+            const companyNameInput = document.getElementById("Company_Name");
+            const companyIcoInput = document.getElementById("Company_ICO");
 
-        const companyNameInput = document.getElementById("Company_Name");
-        const companyIcoInput = document.getElementById("Company_ICO");
+            const companyNameResults = document.getElementById("companyNameResults");
+            const companyIcoResults = document.getElementById("companyIcoResults");
 
-        const companyNameResults = document.getElementById("companyNameResults");
-        const companyIcoResults = document.getElementById("companyIcoResults");
+            async function searchCompanies(term, searchType, resultsElement) {
 
-        async function searchCompanies(term, searchType, resultsElement) {
+                const requestId = (companyRequests[searchType] || 0) + 1;
+                companyRequests[searchType] = requestId;
 
-            const requestId = (companyRequests[searchType] || 0) + 1;
-            companyRequests[searchType] = requestId;
+                const normalizedTerm = searchType === "ico"
+                    ? term.replace(/\D/g, "")
+                    : term.trim();
 
-            const normalizedTerm = searchType === "ico"
-                ? term.replace(/\D/g, "")
-                : term.trim();
+                const minimumLength = searchType === "name" ? 2 : 3;
 
-            const minimumLength = searchType === "name" ? 2 : 3;
-
-            if (normalizedTerm.length < minimumLength) {
-                resultsElement.style.display = "none";
-                return;
-            }
-
-            const url = new URL(companySearchUrl, window.location.origin);
-
-            url.searchParams.set("term", normalizedTerm);
-            url.searchParams.set("searchType", searchType);
-
-            try {
-
-                const response = await fetch(url);
-
-                if (!response.ok) {
-                    throw new Error("Chyba vyhledávání firem.");
-                }
-
-                const companies = await response.json();
-
-                // Ignorujeme starší požadavky
-                if (requestId !== companyRequests[searchType]) {
-                    return;
-                }
-
-                resultsElement.innerHTML = "";
-
-                if (companies.length === 0) {
+                if (normalizedTerm.length < minimumLength) {
                     resultsElement.style.display = "none";
                     return;
                 }
 
-                companies.forEach(function (company) {
+                const url = new URL(companySearchUrl, window.location.origin);
 
-                    const link = document.createElement("a");
+                url.searchParams.set("term", normalizedTerm);
+                url.searchParams.set("searchType", searchType);
 
-                    link.href = company.detailsUrl;
-                    link.className =
-                        "list-group-item list-group-item-action";
+                try {
 
-                    const name = document.createElement("strong");
-                    name.textContent = company.name;
+                    const response = await fetch(url);
 
-                    link.appendChild(name);
-
-                    if (company.ico) {
-                        const ico = document.createElement("div");
-
-                        ico.className = "small text-muted";
-                        ico.textContent = "IČO: " + company.ico;
-
-                        link.appendChild(ico);
+                    if (!response.ok) {
+                        throw new Error("Chyba vyhledávání firem.");
                     }
 
-                    resultsElement.appendChild(link);
-                });
+                    const companies = await response.json();
 
-                resultsElement.style.display = "block";
+                    // Ignorujeme starší požadavky
+                    if (requestId !== companyRequests[searchType]) {
+                        return;
+                    }
 
-            } catch (error) {
+                    resultsElement.innerHTML = "";
 
-                console.error(error);
-                resultsElement.style.display = "none";
-            }
-        }
+                    if (companies.length === 0) {
+                        resultsElement.style.display = "none";
+                        return;
+                    }
 
-        function attachCompanySearch(input, results, searchType) {
+                    companies.forEach(function (company) {
 
-            input.addEventListener("input", function () {
+                        const link = document.createElement("a");
 
-                clearTimeout(companyTimers[searchType]);
+                        link.href = company.detailsUrl;
+                        link.className =
+                            "list-group-item list-group-item-action";
 
-                companyTimers[searchType] = setTimeout(function () {
+                        const name = document.createElement("strong");
+                        name.textContent = company.name;
 
-                    searchCompanies(
-                        input.value,
-                        searchType,
-                        results
-                    );
+                        link.appendChild(name);
 
-                }, 300);
-            });
-        }
+                        if (company.ico) {
+                            const ico = document.createElement("div");
 
-        attachCompanySearch(
-            companyNameInput,
-            companyNameResults,
-            "name"
-        );
+                            ico.className = "small text-muted";
+                            ico.textContent = "IČO: " + company.ico;
 
-        attachCompanySearch(
-            companyIcoInput,
-            companyIcoResults,
-            "ico"
-        );
-                const aresUrl = '@Url.Page("./Create", "Ares")';
+                            link.appendChild(ico);
+                        }
 
-        // ========================================
-        // NAČTENÍ ÚDAJŮ Z ARES
-        // ========================================
+                        resultsElement.appendChild(link);
+                    });
 
-        const loadAresButton = document.getElementById("loadAresButton");
-        const aresMessage = document.getElementById("aresMessage");
+                    resultsElement.style.display = "block";
 
-        loadAresButton.addEventListener("click", async function () {
+                } catch (error) {
 
-            const ico = companyIcoInput.value.replace(/\D/g, "");
-
-            aresMessage.textContent = "";
-            aresMessage.className = "small mt-2";
-
-            if (ico.length !== 8) {
-                aresMessage.textContent = "Zadejte platné osmimístné IČO.";
-                aresMessage.classList.add("text-danger");
-                return;
-            }
-
-            loadAresButton.disabled = true;
-            loadAresButton.innerHTML = "Načítám...";
-
-            try {
-                const url = new URL(aresUrl, window.location.origin);
-                url.searchParams.set("ico", ico);
-
-                const response = await fetch(url);
-
-                if (!response.ok) {
-                    throw new Error("ARES momentálně neodpovídá.");
+                    console.error(error);
+                    resultsElement.style.display = "none";
                 }
+            }
 
-                const data = await response.json();
+            function attachCompanySearch(input, results, searchType) {
 
-                if (!data.success) {
-                    aresMessage.textContent = data.message || "Údaje se nepodařilo načíst.";
+                input.addEventListener("input", function () {
+
+                    clearTimeout(companyTimers[searchType]);
+
+                    companyTimers[searchType] = setTimeout(function () {
+
+                        searchCompanies(
+                            input.value,
+                            searchType,
+                            results
+                        );
+
+                    }, 300);
+                });
+            }
+
+            attachCompanySearch(
+                companyNameInput,
+                companyNameResults,
+                "name"
+            );
+
+            attachCompanySearch(
+                companyIcoInput,
+                companyIcoResults,
+                "ico"
+            );
+
+            const aresUrl = '@Url.Page("./Create", "Ares")';
+
+            // ========================================
+            // NAČTENÍ ÚDAJŮ Z ARES
+            // ========================================
+
+            const loadAresButton = document.getElementById("loadAresButton");
+            const aresMessage = document.getElementById("aresMessage");
+
+            loadAresButton.addEventListener("click", async function () {
+
+                const ico = companyIcoInput.value.replace(/\D/g, "");
+
+                aresMessage.textContent = "";
+                aresMessage.className = "small mt-2";
+
+                if (ico.length !== 8) {
+                    aresMessage.textContent = "Zadejte platné osmimístné IČO.";
                     aresMessage.classList.add("text-danger");
                     return;
                 }
 
-                // Základní údaje
-                document.getElementById("Company_Name").value = data.name || "";
-                companyIcoInput.value = data.ico || ico;
-                document.getElementById("Company_DIC").value = data.dic || "";
+                loadAresButton.disabled = true;
+                loadAresButton.innerHTML = "Načítám...";
 
-                // Adresa
-                document.getElementById("Company_Street").value = data.street || "";
-                document.getElementById("Company_HouseNumber").value = data.houseNumber || "";
+                try {
+                    const url = new URL(aresUrl, window.location.origin);
+                    url.searchParams.set("ico", ico);
 
-                postalInput.value = data.postalCode || "";
-                cityInput.value = data.city || "";
+                    const response = await fetch(url);
 
-                // Starý výběr města už neplatí.
-                cityIdInput.value = "";
+                    if (!response.ok) {
+                        throw new Error("ARES momentálně neodpovídá.");
+                    }
 
-                // Nabídneme odpovídající město z vlastní databáze.
-                if (data.postalCode) {
-                    await searchCities(data.postalCode, postalResults, "postal");
+                    const data = await response.json();
+
+                    if (!data.success) {
+                        aresMessage.textContent = data.message || "Údaje se nepodařilo načíst.";
+                        aresMessage.classList.add("text-danger");
+                        return;
+                    }
+
+                    // Základní údaje
+                    document.getElementById("Company_Name").value = data.name || "";
+                    companyIcoInput.value = data.ico || ico;
+                    document.getElementById("Company_DIC").value = data.dic || "";
+
+                    // Adresa
+                    document.getElementById("Company_Street").value = data.street || "";
+                    document.getElementById("Company_HouseNumber").value = data.houseNumber || "";
+
+                    postalInput.value = data.postalCode || "";
+                    cityInput.value = data.city || "";
+
+                    // Starý výběr města už neplatí.
+                    cityIdInput.value = "";
+
+                    // Nabídneme odpovídající město z vlastní databáze.
+                    if (data.postalCode) {
+                        await searchCities(data.postalCode, postalResults, "postal");
+                    }
+
+                    aresMessage.textContent =
+                        "Údaje byly načteny. Zkontrolujte je a vyberte odpovídající PSČ a město z nabídky.";
+
+                    aresMessage.classList.add("text-success");
+
+                } catch (error) {
+                    console.error(error);
+
+                    aresMessage.textContent =
+                        "Při komunikaci s ARES došlo k chybě.";
+
+                    aresMessage.classList.add("text-danger");
+
+                } finally {
+                    loadAresButton.disabled = false;
+                    loadAresButton.innerHTML =
+                        '<i class="bi bi-cloud-download"></i> Načíst z ARES';
+                }
+            });
+
+            // Zavření výsledků při kliknutí mimo vyhledávání
+            document.addEventListener("click", function (event) {
+
+                if (!companyNameInput.contains(event.target) &&
+                    !companyNameResults.contains(event.target)) {
+
+                    companyNameResults.style.display = "none";
                 }
 
-                aresMessage.textContent =
-                    "Údaje byly načteny. Zkontrolujte je a vyberte odpovídající PSČ a město z nabídky.";
+                if (!companyIcoInput.contains(event.target) &&
+                    !companyIcoResults.contains(event.target)) {
 
-                aresMessage.classList.add("text-success");
-
-            } catch (error) {
-                console.error(error);
-
-                aresMessage.textContent =
-                    "Při komunikaci s ARES došlo k chybě.";
-
-                aresMessage.classList.add("text-danger");
-
-            } finally {
-                loadAresButton.disabled = false;
-                loadAresButton.innerHTML =
-                    '<i class="bi bi-cloud-download"></i> Načíst z ARES';
-            }
-        });
-
-        // Zavření výsledků při kliknutí mimo vyhledávání
-        document.addEventListener("click", function (event) {
-
-            if (!companyNameInput.contains(event.target) &&
-                !companyNameResults.contains(event.target)) {
-
-                companyNameResults.style.display = "none";
-            }
-
-            if (!companyIcoInput.contains(event.target) &&
-                !companyIcoResults.contains(event.target)) {
-
-                companyIcoResults.style.display = "none";
-            }
-        });
-
+                    companyIcoResults.style.display = "none";
+                }
+            });
 
             function hideResults() {
                 postalResults.style.display = "none";
@@ -817,5 +983,4 @@
 
         });
     </script>
-
 }

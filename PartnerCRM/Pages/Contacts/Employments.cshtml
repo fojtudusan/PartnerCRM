@@ -76,15 +76,20 @@
                     </div>
 
                     <div class="col-md-4 mb-3">
-                        <label asp-for="Position"
-                               class="form-label">
-                            Pracovní pozice
-                        </label>
+    <label asp-for="ContactPositionId"
+           class="form-label">
+        Pracovní pozice
+    </label>
 
-                        <input asp-for="Position"
-                               class="form-control"
-                               placeholder="Např. obchodní ředitel" />
-                    </div>
+    <select asp-for="ContactPositionId"
+            asp-items="Model.PositionsList"
+            class="form-select">
+        <option value="">-- Vyberte pozici --</option>
+    </select>
+
+    <span asp-validation-for="ContactPositionId"
+          class="text-danger"></span>
+</div>
 
                     <div class="col-md-3 mb-3">
                         <label asp-for="DateFrom"
@@ -158,7 +163,7 @@
                                 </td>
 
                                 <td>
-                                    @employment.Position
+                                    @(employment.PositionLookup?.Name ?? employment.Position ?? "–")
                                 </td>
 
                                 <td>

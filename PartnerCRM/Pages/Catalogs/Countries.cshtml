@@ -1,0 +1,289 @@
+﻿
+@page
+@model PartnerCRM.Pages.Catalogs.CountriesModel
+
+@{
+    ViewData["Title"] = "Státy";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Státy</h2>
+            <p class="text-muted mb-0">
+                Správa států a jejich mezinárodních ISO kódů.
+            </p>
+        </div>
+
+        <a asp-page="/Catalogs/Index" class="btn btn-outline-secondary">
+            Zpět na číselníky
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Přidat stát</strong>
+        </div>
+
+        <div class="card-body">
+            <form method="post" asp-page-handler="Add">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Název státu</label>
+                        <input asp-for="NewName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">ISO alpha-2</label>
+                        <input asp-for="NewCode2"
+                               class="form-control text-uppercase"
+                               maxlength="2"
+                               placeholder="CZ" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">ISO alpha-3</label>
+                        <input asp-for="NewCode3"
+                               class="form-control text-uppercase"
+                               maxlength="3"
+                               placeholder="CZE" />
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-center">
+                        <div class="form-check mt-3">
+                            <input asp-for="NewIsDefault"
+                                   class="form-check-input" />
+                            <label asp-for="NewIsDefault"
+                                   class="form-check-label">
+                                Výchozí stát
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Přidat
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Seznam států</strong>
+
+            <form method="get" class="d-flex gap-2">
+                <input type="text"
+                       name="search"
+                       value="@Request.Query["search"]"
+                       class="form-control form-control-sm"
+                       placeholder="Hledat stát nebo ISO kód..." />
+
+                <button type="submit"
+                        class="btn btn-sm btn-outline-primary">
+                    Hledat
+                </button>
+
+                <a asp-page="./Countries"
+                   class="btn btn-sm btn-outline-secondary">
+                    Zrušit
+                </a>
+            </form>
+        </div>
+
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Stát</th>
+                            <th>ISO alpha-2</th>
+                            <th>ISO alpha-3</th>
+                            <th>Výchozí</th>
+                            <th>Stav</th>
+                            <th class="text-end">Akce</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var country in Model.Countries)
+                        {
+                            <tr>
+                                <td><strong>@country.Name</strong></td>
+                                <td>@(string.IsNullOrWhiteSpace(country.Code2) ? "—" : country.Code2)</td>
+                                <td>@(string.IsNullOrWhiteSpace(country.Code3) ? "—" : country.Code3)</td>
+
+                                <td>
+                                    @if (country.IsDefault)
+                                    {
+                                        <span class="badge bg-primary">Výchozí</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @if (country.IsActive)
+                                    {
+                                        <span class="badge bg-success">Aktivní</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Neaktivní</span>
+                                    }
+                                </td>
+
+                                <td class="text-end text-nowrap">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editModal"
+                                            data-id="@country.Id"
+                                            data-name="@country.Name"
+                                            data-code2="@country.Code2"
+                                            data-code3="@country.Code3"
+                                            data-default="@country.IsDefault.ToString().ToLowerInvariant()">
+                                        Upravit
+                                    </button>
+
+                                    <form method="post"
+                                          asp-page-handler="ToggleActive"
+                                          asp-route-id="@country.Id"
+                                          class="d-inline">
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-secondary">
+                                            @(country.IsActive ? "Deaktivovat" : "Aktivovat")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Countries.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    Nebyl nalezen žádný stát.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dialog pro úpravu státu -->
+<div class="modal fade" id="editModal" tabindex="-1"
+     aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel">
+                        Upravit stát
+                    </h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="editId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Název státu</label>
+                        <input type="text" name="name" id="editName"
+                               class="form-control" maxlength="100" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">ISO alpha-2</label>
+                        <input type="text" name="code2" id="editCode2"
+                               class="form-control text-uppercase" maxlength="2" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">ISO alpha-3</label>
+                        <input type="text" name="code3" id="editCode3"
+                               class="form-control text-uppercase" maxlength="3" />
+                    </div>
+
+                    <div class="form-check">
+                        <input type="checkbox" name="isDefault"
+                               id="editIsDefault" value="true"
+                               class="form-check-input" />
+                        <label for="editIsDefault" class="form-check-label">
+                            Výchozí stát
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Zrušit
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Uložit změny
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const editModal = document.getElementById("editModal");
+
+            editModal.addEventListener("show.bs.modal", function (event) {
+                const button = event.relatedTarget;
+
+                document.getElementById("editId").value =
+                    button.getAttribute("data-id");
+
+                document.getElementById("editName").value =
+                    button.getAttribute("data-name");
+
+                document.getElementById("editCode2").value =
+                    button.getAttribute("data-code2") || "";
+
+                document.getElementById("editCode3").value =
+                    button.getAttribute("data-code3") || "";
+
+                document.getElementById("editIsDefault").checked =
+                    button.getAttribute("data-default") === "true";
+            });
+        });
+    </script>
+}

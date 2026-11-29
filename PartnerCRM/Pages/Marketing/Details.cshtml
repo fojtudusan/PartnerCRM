@@ -5,6 +5,17 @@
 @{
     ViewData["Title"] = "Detail marketingové akce";
 }
+@{
+    bool isPreparation =
+        Model.Campaign.Status == "Příprava" ||
+        Model.Campaign.Status == "V přípravě";
+
+    string displayStatus =
+        Model.Campaign.Status == "Připraveno k odeslání"
+            ? Model.Campaign.Status
+            : Model.Campaign.MarketingCampaignStatus?.Name
+                ?? Model.Campaign.Status;
+}
 
 <div class="container-fluid">
 
@@ -29,7 +40,7 @@
                     Náhled e-mailu
                 </a>
 
-                @if (Model.Campaign.Status == "Příprava")
+                @if (isPreparation)
                 {
                     <a asp-page="/Marketing/Check"
                        asp-route-id="@Model.Campaign.Id"
@@ -91,10 +102,49 @@
                     </strong>
                 </div>
 
-                <div class="col-md-4">
-                    <div class="text-muted small">Stav</div>
+               <div class="col-md-4">
+    <div class="text-muted small">Stav</div>
 
-                    @if (Model.Campaign.Status == "Příprava")
+    @if (displayStatus == "V přípravě" ||
+         displayStatus == "Příprava")
+    {
+        <span class="badge bg-secondary">
+            @displayStatus
+        </span>
+    }
+    else if (displayStatus == "Připraveno k odeslání")
+    {
+        <span class="badge bg-primary">
+            @displayStatus
+        </span>
+    }
+    else if (displayStatus == "Odesláno")
+    {
+        <span class="badge bg-success">
+            @displayStatus
+        </span>
+    }
+    else if (displayStatus == "Uzavřená")
+    {
+        <span class="badge bg-dark">
+            @displayStatus
+        </span>
+    }
+    else if (displayStatus == "Ukončeno")
+    {
+        <span class="badge bg-danger">
+            @displayStatus
+        </span>
+    }
+    else
+    {
+        <span class="badge bg-info">
+            @displayStatus
+        </span>
+    }
+</div>
+
+                    @if (isPreparation)
                     {
                         <span class="badge bg-secondary">Příprava</span>
                     }
@@ -233,7 +283,23 @@
 
                             </select>
                         </div>
+                        <div class="col-md-4">
+    <label class="form-label">Stav kampaně</label>
 
+    <select name="marketingCampaignStatusId"
+            class="form-select"
+            required>
+
+        @foreach (var status in Model.CampaignStatuses)
+        {
+            <option value="@status.Id"
+                    selected="@(Model.Campaign.MarketingCampaignStatusId == status.Id)">
+                @status.Name
+            </option>
+        }
+
+    </select>
+</div>
                         <div class="col-md-4">
                             <label class="form-label">Popis</label>
                             <input type="text"
@@ -461,7 +527,7 @@
                                 <th>E-mail</th>
                                 <th>Stav</th>
 
-                                @if (Model.Campaign.Status == "Příprava")
+                               @if (isPreparation)
                                 {
                                     <th class="text-end">Akce</th>
                                 }
@@ -513,7 +579,7 @@
 
                                     </td>
 
-                                    @if (Model.Campaign.Status == "Příprava")
+                                    @if (isPreparation)
                                     {
                                         <td class="text-end">
 

@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +21,9 @@ namespace PartnerCRM.Pages.Companies
         public IList<CompanyType> CompanyTypes { get; set; }
             = new List<CompanyType>();
 
+        public Dictionary<int, DateTime?> LastActivityDates { get; set; }
+            = new Dictionary<int, DateTime?>();
+
         [BindProperty(SupportsGet = true)]
         public string? SearchTerm { get; set; }
 
@@ -32,13 +34,29 @@ namespace PartnerCRM.Pages.Companies
         [BindProperty(SupportsGet = true)]
         public bool ShowArchived { get; set; }
 
+        [BindProperty(SupportsGet = true)]
+        public bool ShowDeactivated { get; set; }
+
         public async Task OnGetAsync()
         {
             var query = _context.Companies
-                .Where(c => c.IsMerged == ShowArchived)
-                .Include(c => c.CompanyTypes)
-                .Include(c => c.MergedIntoCompany)
                 .AsQueryable();
+
+            // Rozlišení aktivních, deaktivovaných a sloučených firem
+            if (ShowArchived)
+            {
+                query = query.Where(c => c.IsMerged);
+            }
+            else if (ShowDeactivated)
+            {
+                query = query.Where(c =>
+                    !c.IsMerged && !c.IsActive);
+            }
+            else
+            {
+                query = query.Where(c =>
+                    !c.IsMerged && c.IsActive);
+            }
 
             // Vyhledávání podle názvu firmy nebo kontaktní osoby
             if (!string.IsNullOrWhiteSpace(SearchTerm))
@@ -68,12 +86,57 @@ namespace PartnerCRM.Pages.Companies
             }
 
             Companies = await query
+                .Include(c => c.CompanyTypes)
+                .Include(c => c.CompanyCategory)
+                .Include(c => c.CompanyStatus)
+                .Include(c => c.City)
                 .OrderBy(c => c.Name)
                 .ToListAsync();
+
+            // Načtení poslední aktivity pro zobrazené firmy
+            var companyIds = Companies
+                .Select(c => c.Id)
+                .ToList();
+
+            var lastActivities = await _context.Activities
+                .Where(a => companyIds.Contains(a.CompanyId))
+                .GroupBy(a => a.CompanyId)
+                .Select(g => new
+                {
+                    CompanyId = g.Key,
+                    LastActivityDate = g.Max(a => a.ActivityDate)
+                })
+                .ToListAsync();
+
+            LastActivityDates = lastActivities.ToDictionary(
+                x => x.CompanyId,
+                x => (DateTime?)x.LastActivityDate);
 
             CompanyTypes = await _context.CompanyTypes
                 .OrderBy(t => t.Name)
                 .ToListAsync();
+        }
+
+        public async Task<IActionResult> OnPostActivateAsync(int id)
+        {
+            var company = await _context.Companies
+                .FirstOrDefaultAsync(c =>
+                    c.Id == id &&
+                    !c.IsMerged &&
+                    !c.IsActive);
+
+            if (company == null)
+                return NotFound();
+
+            company.IsActive = true;
+            company.DeactivatedAt = null;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Firma byla úspěšně znovu aktivována.";
+
+            return RedirectToPage("./Index");
         }
     }
 }

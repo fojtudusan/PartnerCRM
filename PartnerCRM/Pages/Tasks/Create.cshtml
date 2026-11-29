@@ -17,6 +17,16 @@
     <div class="card-body">
 
         <form method="post">
+            <input type="hidden" asp-for="ReturnContactId" />
+            <input type="hidden" asp-for="TaskItem.EventId" />
+
+            @if (Model.TaskItem.EventId.HasValue)
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-calendar-event me-2"></i>
+                    Tento úkol bude propojen s akcí.
+                </div>
+            }
 
             <div asp-validation-summary="All"
                  class="text-danger mb-3"></div>
@@ -45,8 +55,8 @@
 
                 <div class="form-text">
                     Výběrem nadřazeného úkolu vytvoříte podúkol.
-                    Firma, kontakt a zdrojová aktivita se převezmou
-                    z nadřazeného úkolu.
+                    Firma, kontakt, zdrojová aktivita a případná akce
+                    se převezmou z nadřazeného úkolu.
                 </div>
 
                 <span asp-validation-for="TaskItem.ParentTaskId"
@@ -148,10 +158,21 @@
                     Uložit úkol
                 </button>
 
-                <a asp-page="./Index"
-                   class="btn btn-outline-secondary">
-                    Zrušit
-                </a>
+                @if (Model.TaskItem.EventId.HasValue)
+                {
+                    <a asp-page="/Events/Details"
+                       asp-route-id="@Model.TaskItem.EventId.Value"
+                       class="btn btn-outline-secondary">
+                        Zrušit
+                    </a>
+                }
+                else
+                {
+                    <a asp-page="./Index"
+                       class="btn btn-outline-secondary">
+                        Zrušit
+                    </a>
+                }
             </div>
 
         </form>
@@ -160,26 +181,31 @@
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
 
-        const activitySelect = document.getElementById("activitySelect");
-        const companySelect = document.getElementById("companySelect");
-        const contactSelect = document.getElementById("contactSelect");
+    const activitySelect = document.getElementById("activitySelect");
+    const companySelect = document.getElementById("companySelect");
+    const contactSelect = document.getElementById("contactSelect");
 
-        companySelect.addEventListener("change", async function () {
+    companySelect.addEventListener("change", async function () {
 
-            const companyId = companySelect.value;
+        const companyId = companySelect.value;
 
-            contactSelect.innerHTML =
-                '<option value="">-- Bez kontaktní osoby --</option>';
+        contactSelect.innerHTML =
+            '<option value="">-- Bez kontaktní osoby --</option>';
 
-            if (!companyId) {
-                return;
-            }
+        if (!companyId) {
+            return;
+        }
 
+        try {
             const response = await fetch(
                 `?handler=Contacts&companyId=${companyId}`
             );
+
+            if (!response.ok) {
+                throw new Error("Nepodařilo se načíst kontakty.");
+            }
 
             const contacts = await response.json();
 
@@ -187,24 +213,34 @@
                 const option = document.createElement("option");
                 option.value = contact.id;
                 option.textContent = contact.name;
+
+                if (contact.isPrimary) {
+                    option.selected = true;
+                }
+
                 contactSelect.appendChild(option);
             });
-        });
+        }
+        catch (error) {
+            console.error(error);
+            alert("Nepodařilo se načíst kontakty pro vybranou firmu.");
+        }
+    });
 
-        activitySelect.addEventListener("change", function () {
-
-            if (activitySelect.value) {
-                companySelect.disabled = true;
-                contactSelect.disabled = true;
-            } else {
-                companySelect.disabled = false;
-                contactSelect.disabled = false;
-            }
-        });
+    activitySelect.addEventListener("change", function () {
 
         if (activitySelect.value) {
             companySelect.disabled = true;
             contactSelect.disabled = true;
+        } else {
+            companySelect.disabled = false;
+            contactSelect.disabled = false;
         }
     });
+
+    if (activitySelect.value) {
+        companySelect.disabled = true;
+        contactSelect.disabled = true;
+    }
+});
 </script>

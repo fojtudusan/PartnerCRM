@@ -29,6 +29,10 @@ namespace PartnerCRM.Models
         [StringLength(30)]
         public string? Phone { get; set; }
 
+        // Zdroj, odkud jsme kontakt získali
+        public int? CompanySourceId { get; set; }
+        public CompanySource? CompanySource { get; set; }
+
         // Poznámka ke kontaktu
         [StringLength(5000)]
         public string? Notes { get; set; }
@@ -55,7 +59,8 @@ namespace PartnerCRM.Models
         // Vazba na firmu
         [ValidateNever]
         public Company Company { get; set; } = null!;
+
         public ICollection<ContactEmployment> Employments { get; set; }
-    = new List<ContactEmployment>();
+            = new List<ContactEmployment>();
     }
 }

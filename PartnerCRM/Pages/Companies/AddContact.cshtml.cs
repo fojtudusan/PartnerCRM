@@ -21,11 +21,13 @@ namespace PartnerCRM.Pages.Companies
 
         public SelectList ContactsList { get; set; } = null!;
 
+        public SelectList PositionsList { get; set; } = null!;
+
         [BindProperty]
         public int ContactId { get; set; }
 
         [BindProperty]
-        public string? Position { get; set; }
+        public int? ContactPositionId { get; set; }
 
         [BindProperty]
         public DateTime DateFrom { get; set; } = DateTime.Today;
@@ -77,6 +79,21 @@ namespace PartnerCRM.Pages.Companies
                     "Tento kontakt již v dané firmě aktivně působí.");
             }
 
+            if (ContactPositionId.HasValue)
+            {
+                var positionExists = await _context.ContactPositions
+                    .AnyAsync(p =>
+                        p.Id == ContactPositionId.Value &&
+                        p.IsActive);
+
+                if (!positionExists)
+                {
+                    ModelState.AddModelError(
+                        nameof(ContactPositionId),
+                        "Vyberte platnou pracovní pozici.");
+                }
+            }
+
             if (DateFrom == default)
             {
                 ModelState.AddModelError(
@@ -112,11 +129,22 @@ namespace PartnerCRM.Pages.Companies
                     }
                 }
 
+                var selectedPosition = ContactPositionId.HasValue
+                    ? await _context.ContactPositions
+                        .FirstOrDefaultAsync(p =>
+                            p.Id == ContactPositionId.Value)
+                    : null;
+
                 var employment = new ContactEmployment
                 {
                     ContactId = ContactId,
                     CompanyId = id,
-                    Position = Position?.Trim(),
+
+                    ContactPositionId = ContactPositionId,
+
+                    // Zachování textové hodnoty kvůli starším částem aplikace
+                    Position = selectedPosition?.Name,
+
                     DateFrom = DateFrom,
                     IsCurrent = true,
                     IsPrimary = IsPrimary
@@ -163,6 +191,17 @@ namespace PartnerCRM.Pages.Companies
                 "Id",
                 "LastName",
                 ContactId);
+
+            var positions = await _context.ContactPositions
+                .Where(p => p.IsActive)
+                .OrderBy(p => p.Name)
+                .ToListAsync();
+
+            PositionsList = new SelectList(
+                positions,
+                "Id",
+                "Name",
+                ContactPositionId);
 
             return true;
         }

@@ -17,7 +17,7 @@
     <div class="card-body">
 
         <form method="post">
-
+            <input type="hidden" asp-for="ReturnContactId" />
             <input type="hidden" asp-for="Activity.TaskId" />
 
             @if (Model.Activity.TaskId.HasValue)
@@ -53,7 +53,8 @@
 
                 <select asp-for="Activity.ParentActivityId"
                         asp-items="Model.ParentActivitiesList"
-                        class="form-select">
+                        class="form-select"
+                        id="parentSelect">
                     <option value="">-- Samostatná aktivita --</option>
                 </select>
 
@@ -68,7 +69,7 @@
 
             <div class="mb-3">
                 <label asp-for="Activity.ContactId"
-                       class="form-label">Kontaktní osoba</label>
+                       class="form-label">Hlavní kontaktní osoba</label>
 
                 <select asp-for="Activity.ContactId"
                         class="form-select"
@@ -95,11 +96,111 @@
                       class="text-danger"></span>
             </div>
 
+            <hr />
+
+            <h5 class="mb-3">
+                <i class="bi bi-people"></i>
+                Účastníci aktivity
+            </h5>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">
+                    Interní účastníci GEORGE
+                </label>
+
+                @if (Model.InternalPeople.Any())
+                {
+                    <div class="border rounded p-3">
+                        <div class="row">
+                            @foreach (var person in Model.InternalPeople)
+                            {
+                                <div class="col-md-6 col-lg-4 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               name="SelectedInternalPersonIds"
+                                               value="@person.Id"
+                                               id="internal_@person.Id"
+                                               checked="@Model.SelectedInternalPersonIds.Contains(person.Id)" />
+
+                                        <label class="form-check-label"
+                                               for="internal_@person.Id">
+                                            @person.FirstName @person.LastName
+                                            @if (!string.IsNullOrWhiteSpace(person.PositionLookup?.Name))
+                                            {
+                                                <small class="text-muted">
+                                                    – @person.PositionLookup.Name
+                                                </small>
+                                            }
+                                        </label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted">
+                        Zatím nejsou evidovány žádné aktivní interní osoby GEORGE.
+                    </div>
+                }
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">
+                    Další účastníci partnerské firmy
+                </label>
+
+                <div id="partnerContactsContainer"
+                     class="border rounded p-3">
+
+                    @if (Model.PartnerContacts.Any())
+                    {
+                        <div class="row">
+                            @foreach (var contact in Model.PartnerContacts)
+                            {
+                                <div class="col-md-6 col-lg-4 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               name="SelectedContactParticipantIds"
+                                               value="@contact.Id"
+                                               id="partner_@contact.Id"
+                                               checked="@Model.SelectedContactParticipantIds.Contains(contact.Id)" />
+
+                                        <label class="form-check-label"
+                                               for="partner_@contact.Id">
+                                            @contact.FirstName @contact.LastName
+                                        </label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="text-muted" id="noPartnerContacts">
+                            Nejprve vyberte firmu.
+                        </span>
+                    }
+                </div>
+
+                <small class="form-text text-muted">
+                    Zde můžete vybrat další osoby z partnerské firmy.
+                    Hlavní kontaktní osoba se vybírá samostatně výše.
+                </small>
+            </div>
+
+            <hr />
+
             <div class="mb-3">
                 <label asp-for="Activity.Type"
                        class="form-label">Typ aktivity *</label>
 
-                <select asp-for="Activity.Type" class="form-select">
+                <select asp-for="Activity.Type"
+                        class="form-select"
+                        id="activityTypeSelect">
                     <option value="">-- Vyberte typ --</option>
                     <option value="Telefonát">Telefonát</option>
                     <option value="E-mail">E-mail</option>
@@ -109,6 +210,18 @@
                 </select>
 
                 <span asp-validation-for="Activity.Type"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3" id="meetingLocationContainer">
+                <label asp-for="Activity.MeetingLocation"
+                       class="form-label">Místo konání / odkaz na online jednání</label>
+
+                <input asp-for="Activity.MeetingLocation"
+                       class="form-control"
+                       placeholder="Např. sídlo firmy, Zlín nebo odkaz na Teams" />
+
+                <span asp-validation-for="Activity.MeetingLocation"
                       class="text-danger"></span>
             </div>
 
@@ -188,13 +301,23 @@
 
         const companySelect = document.getElementById("companySelect");
         const contactSelect = document.getElementById("contactSelect");
-        const parentSelect = document.getElementById(
-            "Activity_ParentActivityId"
+        const parentSelect = document.getElementById("parentSelect");
+        const partnerContainer = document.getElementById(
+            "partnerContactsContainer"
+        );
+        const activityTypeSelect = document.getElementById(
+            "activityTypeSelect"
+        );
+        const meetingLocationContainer = document.getElementById(
+            "meetingLocationContainer"
         );
 
         // Načtení kontaktů vybrané firmy
-        async function loadContacts(companyId, selectedContactId = null) {
-
+        async function loadContacts(
+            companyId,
+            selectedContactId = null,
+            preserveParticipants = false
+        ) {
             contactSelect.innerHTML =
                 '<option value="">-- Bez kontaktní osoby --</option>';
 
@@ -203,6 +326,10 @@
             if (!companyId) {
                 contactSelect.innerHTML =
                     '<option value="">-- Nejprve vyberte firmu --</option>';
+
+                partnerContainer.innerHTML =
+                    '<span class="text-muted">Nejprve vyberte firmu.</span>';
+
                 return;
             }
 
@@ -216,15 +343,23 @@
                 return;
             }
 
-            const contacts = await response.json();
+            const data = await response.json();
+
+            const contacts = data.contacts || [];
+            const primaryContactId = data.primaryContactId;
+
+            const contactToSelect =
+                selectedContactId != null
+                    ? selectedContactId
+                    : primaryContactId;
 
             contacts.forEach(contact => {
                 const option = document.createElement("option");
                 option.value = contact.id;
                 option.textContent = contact.name;
 
-                if (selectedContactId != null &&
-                    contact.id == selectedContactId) {
+                if (contactToSelect != null &&
+                    contact.id == contactToSelect) {
                     option.selected = true;
                 }
 
@@ -232,11 +367,61 @@
             });
 
             contactSelect.disabled = false;
+
+            // Výběr dalších účastníků partnerské firmy
+            let selectedParticipants = [];
+
+            if (preserveParticipants) {
+                selectedParticipants = Array.from(
+                    document.querySelectorAll(
+                        'input[name="SelectedContactParticipantIds"]:checked'
+                    )
+                ).map(input => input.value);
+            }
+
+            partnerContainer.innerHTML = "";
+
+            if (contacts.length === 0) {
+                partnerContainer.innerHTML =
+                    '<span class="text-muted">Firma nemá žádné aktivní kontakty.</span>';
+                return;
+            }
+
+            const row = document.createElement("div");
+            row.className = "row";
+
+            contacts.forEach(contact => {
+                const column = document.createElement("div");
+                column.className = "col-md-6 col-lg-4 mb-2";
+
+                const wrapper = document.createElement("div");
+                wrapper.className = "form-check";
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.className = "form-check-input";
+                checkbox.name = "SelectedContactParticipantIds";
+                checkbox.value = contact.id;
+                checkbox.id = "partner_" + contact.id;
+                checkbox.checked =
+                    selectedParticipants.includes(String(contact.id));
+
+                const label = document.createElement("label");
+                label.className = "form-check-label";
+                label.htmlFor = checkbox.id;
+                label.textContent = contact.name;
+
+                wrapper.appendChild(checkbox);
+                wrapper.appendChild(label);
+                column.appendChild(wrapper);
+                row.appendChild(column);
+            });
+
+            partnerContainer.appendChild(row);
         }
 
         // Ruční změna firmy
         companySelect.addEventListener("change", async function () {
-
             parentSelect.value = "";
 
             await loadContacts(companySelect.value);
@@ -270,13 +455,31 @@
             );
         });
 
+        // Zobrazení místa konání podle typu aktivity
+        function updateMeetingLocationVisibility() {
+            const type = activityTypeSelect.value;
+
+            meetingLocationContainer.style.display =
+                type === "Schůzka" || type === "Online jednání"
+                    ? "block"
+                    : "none";
+        }
+
+        activityTypeSelect.addEventListener(
+            "change",
+            updateMeetingLocationVisibility
+        );
+
+        updateMeetingLocationVisibility();
+
         // Při prvním otevření formuláře obnovíme kontakty
         if (companySelect.value) {
             loadContacts(
                 companySelect.value,
                 @Html.Raw(Model.Activity.ContactId.HasValue
                     ? Model.Activity.ContactId.Value.ToString()
-                    : "null")
+                    : "null"),
+                true
             );
         }
     });

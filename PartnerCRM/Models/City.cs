@@ -23,5 +23,8 @@ namespace PartnerCRM.Models
         public int CountryId { get; set; }
 
         public Country Country { get; set; } = null!;
+
+        // Aktivní / neaktivní město
+        public bool IsActive { get; set; } = true;
     }
 }

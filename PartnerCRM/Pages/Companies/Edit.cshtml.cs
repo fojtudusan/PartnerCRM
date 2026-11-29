@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
 using PartnerCRM.Data;
 using PartnerCRM.Models;
 using System.Text.RegularExpressions;
@@ -13,11 +14,25 @@ namespace PartnerCRM.Pages.Companies
     public class EditModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _environment;
         private static readonly HttpClient _aresHttpClient = new HttpClient();
 
-        public EditModel(ApplicationDbContext context)
+        private const long MaxNdaFileSize = 10 * 1024 * 1024;
+
+        private static readonly HashSet<string> AllowedNdaExtensions =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ".pdf",
+                ".doc",
+                ".docx"
+            };
+
+        public EditModel(
+            ApplicationDbContext context,
+            IWebHostEnvironment environment)
         {
             _context = context;
+            _environment = environment;
         }
 
         [BindProperty]
@@ -36,6 +51,11 @@ namespace PartnerCRM.Pages.Companies
         [BindProperty]
         public bool ConfirmNameDuplicate { get; set; }
 
+        [BindProperty]
+        public IFormFile? NdaFile { get; set; }
+
+        public string BanksJson { get; set; } = "[]";
+
         public bool NameDuplicateWarning { get; set; }
 
         public CompanyMatch? IcoMatch { get; set; }
@@ -46,6 +66,12 @@ namespace PartnerCRM.Pages.Companies
         public SelectList Countries { get; set; } = null!;
         public SelectList Banks { get; set; } = null!;
         public SelectList ParentCompanies { get; set; } = null!;
+        public SelectList CompanySources { get; set; } = null!;
+        public SelectList CompanyCategories { get; set; } = null!;
+        public SelectList CompanyStatuses { get; set; } = null!;
+        public SelectList CompanyIndustries { get; set; } = null!;
+        public SelectList CompanyDetailedFocuses { get; set; } = null!;
+        public SelectList CompanyOperationTypes { get; set; } = null!;
 
         public List<CompanyType> CompanyTypes { get; set; }
             = new();
@@ -120,6 +146,82 @@ namespace PartnerCRM.Pages.Companies
 
             return new JsonResult(cities);
         }
+        public async Task<JsonResult> OnGetSearchCompaniesAsync(
+            int id,
+            string? term,
+            string? searchType)
+        {
+            if (string.IsNullOrWhiteSpace(term) ||
+                string.IsNullOrWhiteSpace(searchType))
+            {
+                return new JsonResult(new List<object>());
+            }
+
+            term = term.Trim();
+            var companies = new List<CompanyMatch>();
+
+            if (searchType == "name")
+            {
+                if (term.Length < 2)
+                    return new JsonResult(companies);
+
+                var upperTerm = term.ToUpperInvariant();
+
+                companies = await _context.Companies
+                    .AsNoTracking()
+                    .Where(c =>
+                        c.Id != id &&
+                        !c.IsMerged &&
+                        c.Name != null &&
+                        c.Name.ToUpper().Contains(upperTerm))
+                    .OrderBy(c => c.Name)
+                    .Take(10)
+                    .Select(c => new CompanyMatch
+                    {
+                        Id = c.Id,
+                        Name = c.Name,
+                        ICO = c.ICO
+                    })
+                    .ToListAsync();
+            }
+            else if (searchType == "ico")
+            {
+                var normalizedTerm = NormalizeIco(term);
+                if (normalizedTerm.Length < 3)
+                    return new JsonResult(companies);
+
+                var allCompanies = await _context.Companies
+                    .AsNoTracking()
+                    .Where(c =>
+                        c.Id != id &&
+                        !c.IsMerged &&
+                        c.ICO != null &&
+                        c.ICO != "")
+                    .Select(c => new CompanyMatch
+                    {
+                        Id = c.Id,
+                        Name = c.Name,
+                        ICO = c.ICO
+                    })
+                    .ToListAsync();
+
+                companies = allCompanies
+                    .Where(c => NormalizeIco(c.ICO).Contains(normalizedTerm))
+                    .Take(10)
+                    .ToList();
+            }
+
+            var results = companies.Select(c => new
+            {
+                id = c.Id,
+                name = c.Name,
+                ico = c.ICO,
+                detailsUrl = Url.Page("./Details", new { id = c.Id })
+            });
+
+            return new JsonResult(results);
+        }
+
         public async Task<JsonResult> OnGetAresAsync(string? ico)
         {
             var normalizedIco = NormalizeIco(ico);
@@ -282,6 +384,55 @@ namespace PartnerCRM.Pages.Companies
                 return NotFound();
             }
 
+            // Zachováme informaci o dosud uloženém NDA i při návratu
+            // na formulář kvůli validační chybě.
+            Company.NdaDocumentPath = companyToUpdate.NdaDocumentPath;
+            Company.NdaDocumentUrl = companyToUpdate.NdaDocumentUrl;
+
+            // Validace nahrávaného NDA souboru
+            if (NdaFile != null && NdaFile.Length > 0)
+            {
+                var extension = Path.GetExtension(NdaFile.FileName);
+                if (!AllowedNdaExtensions.Contains(extension))
+                {
+                    ModelState.AddModelError(
+                        nameof(NdaFile),
+                        "NDA musí být ve formátu PDF, DOC nebo DOCX.");
+                }
+
+                if (NdaFile.Length > MaxNdaFileSize)
+                {
+                    ModelState.AddModelError(
+                        nameof(NdaFile),
+                        "Maximální velikost NDA souboru je 10 MB.");
+                }
+            }
+
+            // Ověření nových číselníků a zdroje firmy
+            if (Company.CompanySourceId.HasValue &&
+                !await _context.CompanySources.AnyAsync(x => x.Id == Company.CompanySourceId && x.IsActive))
+                ModelState.AddModelError("Company.CompanySourceId", "Vybraný zdroj firmy neexistuje nebo není aktivní.");
+
+            if (Company.CompanyCategoryId.HasValue &&
+                !await _context.CompanyCategories.AnyAsync(x => x.Id == Company.CompanyCategoryId && x.IsActive))
+                ModelState.AddModelError("Company.CompanyCategoryId", "Vybraná kategorie firmy neexistuje nebo není aktivní.");
+
+            if (Company.CompanyStatusId.HasValue &&
+                !await _context.CompanyStatuses.AnyAsync(x => x.Id == Company.CompanyStatusId && x.IsActive))
+                ModelState.AddModelError("Company.CompanyStatusId", "Vybraný stav firmy neexistuje nebo není aktivní.");
+
+            if (Company.CompanyIndustryId.HasValue &&
+                !await _context.CompanyIndustries.AnyAsync(x => x.Id == Company.CompanyIndustryId && x.IsActive))
+                ModelState.AddModelError("Company.CompanyIndustryId", "Vybraný obor firmy neexistuje nebo není aktivní.");
+
+            if (Company.CompanyDetailedFocusId.HasValue &&
+                !await _context.CompanyDetailedFocuses.AnyAsync(x => x.Id == Company.CompanyDetailedFocusId && x.IsActive))
+                ModelState.AddModelError("Company.CompanyDetailedFocusId", "Vybrané detailní zaměření neexistuje nebo není aktivní.");
+
+            if (Company.CompanyOperationTypeId.HasValue &&
+                !await _context.CompanyOperationTypes.AnyAsync(x => x.Id == Company.CompanyOperationTypeId && x.IsActive))
+                ModelState.AddModelError("Company.CompanyOperationTypeId", "Vybraný typ provozu neexistuje nebo není aktivní.");
+
             // Kontrola města a státu
             if (Company.CityId.HasValue)
             {
@@ -372,6 +523,19 @@ namespace PartnerCRM.Pages.Companies
             companyToUpdate.ICO = Company.ICO;
             companyToUpdate.DIC = Company.DIC;
 
+            // Zdroj a klasifikace firmy
+            companyToUpdate.CompanySourceId = Company.CompanySourceId;
+            companyToUpdate.CompanyCategoryId = Company.CompanyCategoryId;
+            companyToUpdate.CompanyStatusId = Company.CompanyStatusId;
+            companyToUpdate.CompanyIndustryId = Company.CompanyIndustryId;
+            companyToUpdate.CompanyDetailedFocusId = Company.CompanyDetailedFocusId;
+            companyToUpdate.CompanyOperationTypeId = Company.CompanyOperationTypeId;
+
+            // NDA
+            companyToUpdate.NdaSigned = Company.NdaSigned;
+            companyToUpdate.NdaValidFrom = Company.NdaValidFrom;
+            companyToUpdate.NdaValidTo = Company.NdaValidTo;
+
             // Adresa
             companyToUpdate.Street = Company.Street;
             companyToUpdate.HouseNumber = Company.HouseNumber;
@@ -400,7 +564,53 @@ namespace PartnerCRM.Pages.Companies
                 companyToUpdate.CompanyTypes.Add(type);
             }
 
-            await _context.SaveChangesAsync();
+            string? newNdaFilePath = null;
+
+            if (NdaFile != null && NdaFile.Length > 0)
+            {
+                var extension = Path.GetExtension(NdaFile.FileName).ToLowerInvariant();
+                var uploadDirectory = Path.Combine(
+                    _environment.ContentRootPath,
+                    "App_Data",
+                    "NdaDocuments");
+
+                Directory.CreateDirectory(uploadDirectory);
+
+                var fileName = $"{Guid.NewGuid():N}{extension}";
+                var fullPath = Path.Combine(uploadDirectory, fileName);
+
+                await using (var stream = new FileStream(fullPath, FileMode.CreateNew))
+                {
+                    await NdaFile.CopyToAsync(stream);
+                }
+
+                newNdaFilePath = fileName;
+                companyToUpdate.NdaDocumentPath = fileName;
+                companyToUpdate.NdaDocumentUrl = null;
+            }
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                if (newNdaFilePath != null)
+                {
+                    var uploadedPath = Path.Combine(
+                        _environment.ContentRootPath,
+                        "App_Data",
+                        "NdaDocuments",
+                        newNdaFilePath);
+
+                    if (System.IO.File.Exists(uploadedPath))
+                    {
+                        System.IO.File.Delete(uploadedPath);
+                    }
+                }
+
+                throw;
+            }
 
             return RedirectToPage("./Index");
         }
@@ -434,38 +644,84 @@ namespace PartnerCRM.Pages.Companies
                 .ToListAsync();
 
             Countries = new SelectList(
-                countries,
-                "Id",
-                "Name",
-                Company.CountryId);
+                countries, "Id", "Name", Company.CountryId);
 
             var banks = await _context.Banks
+                .Where(b => b.IsActive)
                 .OrderBy(b => b.Name)
                 .ToListAsync();
 
             Banks = new SelectList(
-                banks,
-                "Id",
-                "Name",
-                Company.BankId);
+                banks, "Id", "Name", Company.BankId);
+
+            BanksJson = JsonSerializer.Serialize(
+                banks.Select(b => new
+                {
+                    id = b.Id,
+                    code = b.BankCode,
+                    name = b.Name
+                }));
 
             CompanyTypes = await _context.CompanyTypes
                 .OrderBy(t => t.Name)
                 .ToListAsync();
 
-            // Nadřazené firmy – pouze aktivní, bez právě upravované firmy
             var parentCompanies = await _context.Companies
-                .Where(c =>
-                    !c.IsMerged &&
-                    c.Id != Company.Id)
+                .Where(c => !c.IsMerged && c.Id != Company.Id)
                 .OrderBy(c => c.Name)
                 .ToListAsync();
 
             ParentCompanies = new SelectList(
-                parentCompanies,
-                "Id",
-                "Name",
-                Company.ParentCompanyId);
+                parentCompanies, "Id", "Name", Company.ParentCompanyId);
+
+            var sources = await _context.CompanySources
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanySources = new SelectList(
+                sources, "Id", "Name", Company.CompanySourceId);
+
+            var categories = await _context.CompanyCategories
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyCategories = new SelectList(
+                categories, "Id", "Name", Company.CompanyCategoryId);
+
+            var statuses = await _context.CompanyStatuses
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyStatuses = new SelectList(
+                statuses, "Id", "Name", Company.CompanyStatusId);
+
+            var industries = await _context.CompanyIndustries
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyIndustries = new SelectList(
+                industries, "Id", "Name", Company.CompanyIndustryId);
+
+            var detailedFocuses = await _context.CompanyDetailedFocuses
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyDetailedFocuses = new SelectList(
+                detailedFocuses, "Id", "Name", Company.CompanyDetailedFocusId);
+
+            var operationTypes = await _context.CompanyOperationTypes
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+
+            CompanyOperationTypes = new SelectList(
+                operationTypes, "Id", "Name", Company.CompanyOperationTypeId);
         }
+
     }
 }

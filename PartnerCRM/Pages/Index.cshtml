@@ -73,6 +73,21 @@
     <div class="col-6 col-lg">
         <div class="card shadow-sm h-100">
             <div class="card-body">
+                <div class="text-muted small">Akce celkem</div>
+                <div class="fs-2 fw-bold text-primary">
+                    @Model.EventsCount
+                </div>
+                <a asp-page="/Events/Index"
+                   class="small text-decoration-none">
+                    Zobrazit akce →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
                 <div class="text-muted small">Otevřené úkoly</div>
                 <div class="fs-2 fw-bold text-warning">
                     @Model.OpenTasksCount
@@ -289,6 +304,12 @@
                class="btn btn-outline-success">
                 <i class="bi bi-chat-dots"></i>
                 Nová aktivita
+            </a>
+
+            <a asp-page="/Events/Create"
+               class="btn btn-outline-primary">
+                <i class="bi bi-calendar-event"></i>
+                Nová akce
             </a>
 
             <a asp-page="/Tasks/Create"

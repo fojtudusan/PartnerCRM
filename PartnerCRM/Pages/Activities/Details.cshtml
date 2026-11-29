@@ -80,43 +80,59 @@
                         </a>
                     </div>
 
-                    <div class="col-12">
-                        <span class="text-muted">Kontaktní osoba:</span>
+                    
+<div class="col-12">
+    <span class="text-muted">Kontaktní osoba:</span>
 
-                        @if (Model.Activity.Contact != null)
-                        {
-                            <a asp-page="/Contacts/Details"
-                               asp-route-id="@Model.Activity.Contact.Id"
-                               class="ms-1">
-                                @Model.Activity.Contact.FirstName
-                                @Model.Activity.Contact.LastName
-                            </a>
-                        }
-                        else
-                        {
-                            <span class="ms-1">—</span>
-                        }
-                    </div>
-                    <div class="col-12">
-                        <span class="text-muted">Marketingová kampaň:</span>
+    @if (Model.Activity.Contact != null)
+    {
+        <a asp-page="/Contacts/Details"
+           asp-route-id="@Model.Activity.Contact.Id"
+           class="ms-1">
+            @Model.Activity.Contact.FirstName
+            @Model.Activity.Contact.LastName
+        </a>
+    }
+    else
+    {
+        <span class="ms-1">—</span>
+    }
+</div>
 
-                        @if (Model.Activity.MarketingCampaign != null)
-                        {
-                            <div class="mt-1">
-                                <strong>
-                                    @Model.Activity.MarketingCampaign.Name
-                                </strong>
+<div class="col-12">
+    <span class="text-muted">Marketingová kampaň:</span>
 
-                                <span class="badge bg-secondary ms-2">
-                                    @Model.Activity.MarketingCampaign.Status
-                                </span>
-                            </div>
-                        }
-                        else
-                        {
-                            <span class="ms-1">—</span>
-                        }
-                    </div>
+    @if (Model.Activity.MarketingCampaign != null)
+    {
+        <div class="mt-1">
+            <strong>
+                @Model.Activity.MarketingCampaign.Name
+            </strong>
+
+            <span class="badge bg-secondary ms-2">
+                @Model.Activity.MarketingCampaign.Status
+            </span>
+        </div>
+    }
+    else
+    {
+        <div class="mt-2">
+            <span class="text-muted">
+                Zatím není přiřazena žádná marketingová akce.
+            </span>
+
+            <div class="mt-2">
+                <a asp-page="/Marketing/Index"
+                   asp-route-activityId="@Model.Activity.Id"
+                   class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-circle"></i>
+                    Nová marketingová akce
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
                 </div>
             </div>
         </div>

@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -25,14 +24,6 @@ namespace PartnerCRM.Pages.Companies
         public int BranchCount { get; set; }
         public int MergedCompanyCount { get; set; }
 
-        public bool HasDependencies =>
-            ContactCount > 0 ||
-            EmploymentCount > 0 ||
-            ActivityCount > 0 ||
-            TaskCount > 0 ||
-            BranchCount > 0 ||
-            MergedCompanyCount > 0;
-
         public async Task<IActionResult> OnGetAsync(int id)
         {
             var result = await LoadCompanyAsync(id);
@@ -50,36 +41,18 @@ namespace PartnerCRM.Pages.Companies
             if (!result)
                 return NotFound();
 
-            if (HasDependencies)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Firmu nelze smazat, protože má navázané kontakty, působení kontaktů, aktivity, úkoly nebo podřízené firmy. Doporučujeme ji ponechat nebo sloučit s jinou firmou.");
+            Company.IsActive = false;
+            Company.DeactivatedAt = DateTime.UtcNow;
 
-                return Page();
-            }
-
-            _context.Companies.Remove(Company);
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateException)
-            {
-                await LoadCompanyAsync(id);
-
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Firmu nelze smazat, protože na ni odkazují jiné záznamy.");
-
-                return Page();
-            }
+            await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] =
-                "Firma byla úspěšně smazána.";
+                "Firma byla úspěšně deaktivována. Všechna její data a historie zůstaly zachovány.";
 
-            return RedirectToPage("./Index");
+            return RedirectToPage("./Index", new
+            {
+                ShowDeactivated = true
+            });
         }
 
         private async Task<bool> LoadCompanyAsync(int id)
@@ -87,7 +60,8 @@ namespace PartnerCRM.Pages.Companies
             var company = await _context.Companies
                 .FirstOrDefaultAsync(c =>
                     c.Id == id &&
-                    !c.IsMerged);
+                    !c.IsMerged &&
+                    c.IsActive);
 
             if (company == null)
                 return false;

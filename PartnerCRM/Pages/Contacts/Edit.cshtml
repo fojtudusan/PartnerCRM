@@ -133,20 +133,22 @@
                     </div>
                 </div>
 
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Contact.Position"
-                           class="form-label">
-                        Pracovní pozice
-                    </label>
+               <div class="col-md-6 mb-3">
+    <label asp-for="Contact.Position"
+           class="form-label">
+        Pracovní pozice
+    </label>
 
-                    <input asp-for="Contact.Position"
-                           class="form-control"
-                           placeholder="Obchodní ředitel" />
+    <select asp-for="Contact.Position"
+            asp-items="Model.PositionsList"
+            class="form-select">
+        <option value="">-- Vyberte pracovní pozici --</option>
+    </select>
 
-                    <span asp-validation-for="Contact.Position"
-                          class="text-danger">
-                    </span>
-                </div>
+    <span asp-validation-for="Contact.Position"
+          class="text-danger">
+    </span>
+</div>
 
                 <div class="col-md-6 mb-3">
                     <label asp-for="Contact.Email"

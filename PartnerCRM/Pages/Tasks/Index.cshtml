@@ -20,18 +20,36 @@
     </a>
 </div>
 
-<!-- FILTRY -->
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+        <button type="button" class="btn-close"
+                data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- FILTRY A VYHLEDÁVÁNÍ -->
 <div class="card mb-4">
     <div class="card-header bg-light">
         <strong>
             <i class="bi bi-funnel"></i>
-            Filtrování úkolů
+            Vyhledávání a filtrování úkolů
         </strong>
     </div>
 
     <div class="card-body">
         <form method="get">
             <div class="row g-3">
+
+                <div class="col-md-12">
+                    <label asp-for="SearchTerm" class="form-label">
+                        Vyhledávání
+                    </label>
+                    <input asp-for="SearchTerm"
+                           class="form-control"
+                           placeholder="Název úkolu, popis, firma nebo kontaktní osoba..." />
+                </div>
 
                 <div class="col-md-3">
                     <label asp-for="StatusFilter" class="form-label">
@@ -90,7 +108,7 @@
                 <div class="col-md-6 d-flex align-items-end gap-2">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-search"></i>
-                        Filtrovat
+                        Vyhledat
                     </button>
 
                     <a asp-page="./Index"
@@ -116,134 +134,157 @@
 
         @if (Model.Tasks.Any())
         {
-            <table class="table table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>Termín</th>
-                        <th>Úkol</th>
-                        <th>Firma</th>
-                        <th>Kontaktní osoba</th>
-                        <th>Priorita</th>
-                        <th>Stav</th>
-                        <th>Akce</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach (var task in Model.Tasks)
-                    {
-                        var priorityClass = task.Priority switch
-                        {
-                            "Vysoká" => "bg-danger",
-                            "Nízká" => "bg-secondary",
-                            _ => "bg-primary"
-                        };
-
-                        var statusClass = task.Status switch
-                        {
-                            "Nový" => "bg-info text-dark",
-                            "Probíhá" => "bg-warning text-dark",
-                            "Splněno" => "bg-success",
-                            "Zrušeno" => "bg-secondary",
-                            _ => "bg-light text-dark"
-                        };
-
-                        var today = DateTime.Today;
-
-                        var dueClass = task.Status == "Splněno"
-                            ? "text-success"
-                            : task.Status == "Zrušeno"
-                                ? "text-muted"
-                                : task.DueDate.Date < today
-                                    ? "text-danger fw-bold"
-                                    : task.DueDate.Date == today
-                                        ? "text-warning fw-bold"
-                                        : task.DueDate.Date <= today.AddDays(3)
-                                            ? "text-warning"
-                                            : "";
-
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead>
                         <tr>
-                            <td>
-                                <span class="fw-bold @dueClass">
-                                    @task.DueDate.ToString("dd.MM.yyyy HH:mm")
-                                </span>
-                            </td>
-
-                            <td>
-                                <a asp-page="./Details"
-                                   asp-route-id="@task.Id"
-                                   class="text-decoration-none fw-bold">
-                                    @task.Title
-                                </a>
-
-                                @if (task.ParentTaskId.HasValue)
-                                {
-                                    <div class="small text-muted">
-                                        <i class="bi bi-arrow-return-right"></i> Podúkol
-                                    </div>
-                                }
-                                else if (task.ChildTasks.Any())
-                                {
-                                    <div class="small text-muted">
-                                        <i class="bi bi-diagram-3"></i>
-                                        Podúkoly: @task.ChildTasks.Count
-                                    </div>
-                                }
-                            </td>
-
-                            <td>
-                                @(task.Company?.Name ?? "—")
-                            </td>
-
-                            <td>
-                                @if (task.Contact != null)
-                                {
-                                    @task.Contact.FirstName
-                                    @:
-                                    @task.Contact.LastName
-                                }
-                                else
-                                {
-                                    <span class="text-muted">—</span>
-                                }
-                            </td>
-
-                            <td>
-                                <span class="badge @priorityClass">
-                                    @task.Priority
-                                </span>
-                            </td>
-
-                            <td>
-                                <span class="badge @statusClass">
-                                    @task.Status
-                                </span>
-                            </td>
-
-                            <td class="text-nowrap">
-                                <a asp-page="./Edit"
-                                   asp-route-id="@task.Id"
-                                   class="btn btn-sm btn-outline-primary"
-                                   title="Upravit">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-
-                                <a asp-page="./Delete"
-                                   asp-route-id="@task.Id"
-                                   class="btn btn-sm btn-outline-danger"
-                                   title="Smazat">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
+                            <th>Termín</th>
+                            <th>Úkol</th>
+                            <th>Firma</th>
+                            <th>Kontaktní osoba</th>
+                            <th>Priorita</th>
+                            <th>Stav</th>
+                            <th class="text-end">Akce</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var task in Model.Tasks)
+                        {
+                            var priorityClass = task.Priority switch
+                            {
+                                "Vysoká" => "bg-danger",
+                                "Nízká" => "bg-secondary",
+                                _ => "bg-primary"
+                            };
+
+                            var statusClass = task.Status switch
+                            {
+                                "Nový" => "bg-info text-dark",
+                                "Probíhá" => "bg-warning text-dark",
+                                "Splněno" => "bg-success",
+                                "Zrušeno" => "bg-secondary",
+                                _ => "bg-light text-dark"
+                            };
+
+                            var today = DateTime.Today;
+
+                            var dueClass = task.Status == "Splněno"
+                                ? "text-success"
+                                : task.Status == "Zrušeno"
+                                    ? "text-muted"
+                                    : task.DueDate.Date < today
+                                        ? "text-danger fw-bold"
+                                        : task.DueDate.Date == today
+                                            ? "text-warning fw-bold"
+                                            : task.DueDate.Date <= today.AddDays(3)
+                                                ? "text-warning"
+                                                : "";
+
+                            <tr>
+                                <td>
+                                    <span class="fw-bold @dueClass">
+                                        @task.DueDate.ToString("dd.MM.yyyy HH:mm")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <a asp-page="./Details"
+                                       asp-route-id="@task.Id"
+                                       class="text-decoration-none fw-bold">
+                                        @task.Title
+                                    </a>
+
+                                    @if (task.ParentTaskId.HasValue)
+                                    {
+                                        <div class="small text-muted">
+                                            <i class="bi bi-arrow-return-right"></i>
+                                            Podúkol
+                                        </div>
+                                    }
+                                    else if (task.ChildTasks.Any())
+                                    {
+                                        <div class="small text-muted">
+                                            <i class="bi bi-diagram-3"></i>
+                                            Podúkoly: @task.ChildTasks.Count
+                                        </div>
+                                    }
+                                </td>
+
+                                <td>
+                                    @(task.Company?.Name ?? "—")
+                                </td>
+
+                                <td>
+                                    @if (task.Contact != null)
+                                    {
+                                        @task.Contact.FirstName
+                                        @:
+                                        @task.Contact.LastName
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="badge @priorityClass">
+                                        @task.Priority
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge @statusClass">
+                                        @task.Status
+                                    </span>
+                                </td>
+
+                                <td class="text-end text-nowrap">
+                                    <a asp-page="./Details"
+                                       asp-route-id="@task.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                        Detail
+                                    </a>
+
+                                    <a asp-page="./Edit"
+                                       asp-route-id="@task.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil"></i>
+                                        Upravit
+                                    </a>
+
+                                    <form method="post"
+                                          asp-page-handler="Deactivate"
+                                          asp-route-id="@task.Id"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Opravdu chcete tento úkol deaktivovat?');">
+
+                                        <input type="hidden" name="SearchTerm" value="@Model.SearchTerm" />
+                                        <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                        <input type="hidden" name="PriorityFilter" value="@Model.PriorityFilter" />
+                                        <input type="hidden" name="CompanyFilter" value="@Model.CompanyFilter" />
+                                        <input type="hidden" name="DueDateFrom" value="@Model.DueDateFrom?.ToString("yyyy-MM-dd")" />
+                                        <input type="hidden" name="DueDateTo" value="@Model.DueDateTo?.ToString("yyyy-MM-dd")" />
+
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-person-dash"></i>
+                                            Deaktivovat
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         }
         else
         {
             <div class="p-4 text-muted">
-                Žádné úkoly neodpovídají zadaným filtrům.
+                Žádné úkoly neodpovídají zadanému vyhledávání nebo filtrům.
             </div>
         }
 

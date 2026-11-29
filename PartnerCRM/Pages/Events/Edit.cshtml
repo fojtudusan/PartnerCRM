@@ -1,0 +1,385 @@
+﻿@page "{id:int}"
+@model PartnerCRM.Pages.Events.EditModel
+
+@{
+    ViewData["Title"] = "Upravit akci";
+}
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="mb-1">
+                <i class="bi bi-pencil-square me-2"></i>
+                Upravit akci
+            </h2>
+            <p class="text-muted mb-0">
+                Úprava údajů akce @Model.Event.Name
+            </p>
+        </div>
+
+        <a asp-page="./Details"
+           asp-route-id="@Model.Event.Id"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Zpět na detail
+        </a>
+    </div>
+</div>
+
+<form method="post">
+
+    <input type="hidden" asp-for="Event.Id" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="alert alert-danger">
+    </div>
+
+    <!-- Základní informace -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-info-circle me-2"></i>
+                Základní informace
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-3">
+
+                <div class="col-md-8">
+                    <label asp-for="Event.Name" class="form-label">
+                        Název akce *
+                    </label>
+
+                    <input asp-for="Event.Name" class="form-control" />
+
+                    <span asp-validation-for="Event.Name"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Event.EventTypeId" class="form-label">
+                        Typ akce *
+                    </label>
+
+                    <select asp-for="Event.EventTypeId"
+                            asp-items="Model.EventTypes"
+                            class="form-select">
+                        <option value="">-- Vyberte typ akce --</option>
+                    </select>
+
+                    <span asp-validation-for="Event.EventTypeId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Event.StartDate" class="form-label">
+                        Začátek akce *
+                    </label>
+
+                    <input type="datetime-local"
+                           id="Event_StartDate"
+                           name="Event.StartDate"
+                           value="@Model.Event.StartDate.ToString("yyyy-MM-ddTHH:mm")"
+                           class="form-control" />
+
+                    <span asp-validation-for="Event.StartDate"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Event.EndDate" class="form-label">
+                        Konec akce *
+                    </label>
+
+                    <input type="datetime-local"
+                           id="Event_EndDate"
+                           name="Event.EndDate"
+                           value="@Model.Event.EndDate.ToString("yyyy-MM-ddTHH:mm")"
+                           class="form-control" />
+
+                    <span asp-validation-for="Event.EndDate"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Místo konání -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-geo-alt me-2"></i>
+                Místo konání
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label asp-for="Event.Location" class="form-label">
+                        Město / místo
+                    </label>
+
+                    <input asp-for="Event.Location" class="form-control" />
+
+                    <span asp-validation-for="Event.Location"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Event.Address" class="form-label">
+                        Adresa
+                    </label>
+
+                    <input asp-for="Event.Address" class="form-control" />
+
+                    <span asp-validation-for="Event.Address"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-12">
+                    <label asp-for="Event.Organizer" class="form-label">
+                        Organizátor
+                    </label>
+
+                    <input asp-for="Event.Organizer" class="form-control" />
+
+                    <span asp-validation-for="Event.Organizer"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Organizační zajištění -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-person-badge me-2"></i>
+                Organizační zajištění
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label asp-for="Event.LeaderId" class="form-label">
+                        Vedoucí akce *
+                    </label>
+
+                    <select asp-for="Event.LeaderId"
+                            asp-items="Model.Leaders"
+                            class="form-select">
+                        <option value="">-- Vyberte vedoucího akce --</option>
+                    </select>
+
+                    <span asp-validation-for="Event.LeaderId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Event.Status" class="form-label">
+                        Stav akce *
+                    </label>
+
+                    <select asp-for="Event.Status" class="form-select">
+                        <option value="Plánovaná">Plánovaná</option>
+                        <option value="Připravuje se">Připravuje se</option>
+                        <option value="Potvrzená">Potvrzená</option>
+                        <option value="Probíhá">Probíhá</option>
+                        <option value="Dokončená">Dokončená</option>
+                        <option value="Zrušená">Zrušená</option>
+                    </select>
+
+                    <span asp-validation-for="Event.Status"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Interní účastníci GEORGE -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-people me-2"></i>
+                Interní účastníci GEORGE
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <p class="text-muted mb-3">
+                Vyberte interní pracovníky GEORGE, kteří se zúčastnili akce.
+            </p>
+
+            @if (Model.AvailableParticipants.Any())
+            {
+                <div class="row g-3">
+
+                    @foreach (var person in Model.AvailableParticipants)
+                    {
+                        <div class="col-md-6 col-lg-4">
+                            <div class="form-check border rounded p-3 ps-5 h-100">
+
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="SelectedParticipantIds"
+                                       value="@person.Id"
+                                       id="participant_@person.Id"
+                                       checked="@Model.SelectedParticipantIds.Contains(person.Id)" />
+
+                                <label class="form-check-label w-100"
+                                       for="participant_@person.Id">
+
+                                    <strong>
+                                        @person.FirstName @person.LastName
+                                    </strong>
+
+                                    @if (!string.IsNullOrWhiteSpace(person.PositionLookup?.Name))
+                                    {
+                                        <div class="small text-muted">
+                                            @person.PositionLookup.Name
+                                        </div>
+                                    }
+
+                                </label>
+
+                            </div>
+                        </div>
+                    }
+
+                </div>
+
+                <div class="form-text mt-3">
+                    Můžete vybrat více interních účastníků.
+                    Vedoucí akce je evidován samostatně.
+                </div>
+
+                <span asp-validation-for="SelectedParticipantIds"
+                      class="text-danger"></span>
+            }
+            else
+            {
+                <div class="alert alert-info mb-0">
+                    V číselníku interních osob zatím nejsou žádní aktivní pracovníci.
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- Externí účastníci -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-person-plus me-2"></i>
+                Externí účastníci
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+
+            <p class="text-muted mb-3">
+                Vyberte kontakty z jiných společností, které se zúčastnily akce.
+            </p>
+
+            @if (Model.AvailableContacts.Any())
+            {
+                <div class="row g-3">
+
+                    @foreach (var contact in Model.AvailableContacts)
+                    {
+                        <div class="col-md-6 col-lg-4">
+                            <div class="form-check border rounded p-3 ps-5 h-100">
+
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="SelectedExternalParticipantIds"
+                                       value="@contact.Id"
+                                       id="external_participant_@contact.Id"
+                                       checked="@Model.SelectedExternalParticipantIds.Contains(contact.Id)" />
+
+                                <label class="form-check-label w-100"
+                                       for="external_participant_@contact.Id">
+
+                                    <strong>
+                                        @contact.FirstName @contact.LastName
+                                    </strong>
+
+                                </label>
+
+                            </div>
+                        </div>
+                    }
+
+                </div>
+
+                <div class="form-text mt-3">
+                    Můžete vybrat více externích účastníků.
+                </div>
+
+                <span asp-validation-for="SelectedExternalParticipantIds"
+                      class="text-danger"></span>
+            }
+            else
+            {
+                <div class="alert alert-info mb-0">
+                    V systému zatím nejsou žádné aktivní kontakty
+                    s aktuálním působením v aktivní společnosti.
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- Popis -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">
+                <i class="bi bi-card-text me-2"></i>
+                Popis a poznámky
+            </h5>
+        </div>
+
+        <div class="card-body p-4">
+            <label asp-for="Event.Description" class="form-label">
+                Popis akce
+            </label>
+
+            <textarea asp-for="Event.Description"
+                      class="form-control"
+                      rows="5"></textarea>
+
+            <span asp-validation-for="Event.Description"
+                  class="text-danger"></span>
+        </div>
+    </div>
+
+    <!-- Tlačítka -->
+    <div class="d-flex justify-content-end gap-2 mb-4">
+
+        <a asp-page="./Details"
+           asp-route-id="@Model.Event.Id"
+           class="btn btn-outline-secondary">
+            Zrušit
+        </a>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>
+            Uložit změny
+        </button>
+
+    </div>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

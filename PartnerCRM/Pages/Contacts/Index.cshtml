@@ -32,6 +32,7 @@
 
 <div class="mb-3 d-flex gap-2 flex-wrap">
     <a asp-page="./Index"
+       asp-route-searchTerm="@Model.SearchTerm"
        class="btn @( !Model.ShowArchived && !Model.ShowInactive ? "btn-primary" : "btn-outline-primary")">
         <i class="bi bi-person-check"></i>
         Aktivní kontakty
@@ -39,6 +40,7 @@
 
     <a asp-page="./Index"
        asp-route-showInactive="true"
+       asp-route-searchTerm="@Model.SearchTerm"
        class="btn @(Model.ShowInactive ? "btn-warning" : "btn-outline-warning")">
         <i class="bi bi-person-x"></i>
         Neaktivní kontakty
@@ -46,6 +48,7 @@
 
     <a asp-page="./Index"
        asp-route-showArchived="true"
+       asp-route-searchTerm="@Model.SearchTerm"
        class="btn @(Model.ShowArchived ? "btn-secondary" : "btn-outline-secondary")">
         <i class="bi bi-archive"></i>
         Archiv sloučených kontaktů
@@ -82,6 +85,48 @@
             <h5 class="mb-3">Aktivní kontakty</h5>
         }
 
+        <!-- VYHLEDÁVÁNÍ -->
+        <form method="get" class="mb-4">
+            @if (Model.ShowArchived)
+            {
+                <input type="hidden" name="showArchived" value="true" />
+            }
+            else if (Model.ShowInactive)
+            {
+                <input type="hidden" name="showInactive" value="true" />
+            }
+
+            <div class="row g-2">
+                <div class="col-md-6 col-lg-5">
+                    <input type="text"
+                           name="SearchTerm"
+                           value="@Model.SearchTerm"
+                           class="form-control"
+                           placeholder="Hledat podle jména, firmy nebo e-mailu..." />
+                </div>
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i>
+                        Hledat
+                    </button>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                {
+                    <div class="col-auto">
+                        <a asp-page="./Index"
+                           asp-route-showArchived="@(Model.ShowArchived ? true : (bool?)null)"
+                           asp-route-showInactive="@(Model.ShowInactive ? true : (bool?)null)"
+                           class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg"></i>
+                            Zrušit hledání
+                        </a>
+                    </div>
+                }
+            </div>
+        </form>
+
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead>
@@ -110,7 +155,11 @@
                         {
                             <tr>
                                 <td class="fw-semibold">
-                                    @contact.FirstName @contact.LastName
+                                    <a asp-page="./Details"
+                                       asp-route-id="@contact.Id"
+                                       class="text-decoration-none">
+                                        @contact.FirstName @contact.LastName
+                                    </a>
                                 </td>
 
                                 <td>
@@ -203,13 +252,6 @@
                                     }
                                     else
                                     {
-                                        <a asp-page="./Edit"
-                                           asp-route-id="@contact.Id"
-                                           class="btn btn-sm btn-outline-primary">
-                                            <i class="bi bi-pencil"></i>
-                                            Upravit
-                                        </a>
-
                                         <a asp-page="./Details"
                                            asp-route-id="@contact.Id"
                                            class="btn btn-sm btn-outline-info">
@@ -217,11 +259,18 @@
                                             Detail
                                         </a>
 
+                                        <a asp-page="./Edit"
+                                           asp-route-id="@contact.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i>
+                                            Upravit
+                                        </a>
+
                                         <a asp-page="./Delete"
                                            asp-route-id="@contact.Id"
-                                           class="btn btn-sm btn-outline-danger">
-                                            <i class="bi bi-person-x"></i>
-                                            Zneplatnit
+                                           class="btn btn-sm btn-outline-warning">
+                                            <i class="bi bi-pause-circle"></i>
+                                            Deaktivovat
                                         </a>
                                     }
                                 </td>
@@ -233,7 +282,15 @@
                         <tr>
                             <td colspan="@(Model.ShowArchived ? 9 : 7)"
                                 class="text-center text-muted py-4">
-                                @if (Model.ShowArchived)
+
+                                @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+                                {
+                                    <span>
+                                        Nebyl nalezen žádný kontakt odpovídající hledání
+                                        „@Model.SearchTerm“.
+                                    </span>
+                                }
+                                else if (Model.ShowArchived)
                                 {
                                     <span>Archiv zatím neobsahuje žádné kontakty.</span>
                                 }
@@ -250,6 +307,10 @@
                     }
                 </tbody>
             </table>
+        </div>
+
+        <div class="text-muted small mt-3">
+            Počet zobrazených kontaktů: @Model.Contacts.Count
         </div>
 
     </div>
